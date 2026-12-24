@@ -3,6 +3,8 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -57,6 +59,9 @@ public static class SpaceSceneBuilder
         if (Object.FindFirstObjectByType<StarCamera>() == null)
             BuildCameraUI(look, sky);
 
+        if (Object.FindFirstObjectByType<EventSystem>() == null)
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+
         EditorSceneManager.SaveScene(scene, ScenePath);
 
         if (EditorBuildSettings.scenes.All(s => s.path != ScenePath))
@@ -78,8 +83,7 @@ public static class SpaceSceneBuilder
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 1f;
 
-        var photo = Box("Photo", canvas.transform, Vector2.zero, FrameSize, Night);
-        photo.gameObject.SetActive(false);
+        var editor = BuildEditorUI(canvas.transform);
 
         var frame = new GameObject("Frame", typeof(RectTransform)).GetComponent<RectTransform>();
         frame.SetParent(canvas.transform, false);
@@ -90,22 +94,58 @@ public static class SpaceSceneBuilder
         Box("Right", frame, new Vector2(FrameSize.x / 2f, 0f), new Vector2(4f, FrameSize.y), Cream);
 
         var shutter = Box("Shutter", canvas.transform, new Vector2(0f, -445f), new Vector2(380f, 80f), Cream);
-        var label = new GameObject("Label", typeof(Text)).GetComponent<Text>();
-        label.rectTransform.SetParent(shutter, false);
-        label.rectTransform.sizeDelta = shutter.sizeDelta;
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        label.fontSize = 32;
-        label.alignment = TextAnchor.MiddleCenter;
-        label.color = Night;
-        label.text = "촬영 (필름 1개 사용)";
+        Label(shutter, "촬영 (필름 1개 사용)", 32, TextAnchor.MiddleCenter, Night);
 
         var starCamera = canvas.GetComponent<StarCamera>();
         starCamera.look = look;
         starCamera.sky = sky;
         starCamera.frame = frame;
         starCamera.shutter = shutter.gameObject;
-        starCamera.photo = photo;
-        starCamera.starSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+        starCamera.editor = editor;
+    }
+
+    static ConstellationEditor BuildEditorUI(Transform canvas)
+    {
+        var root = new GameObject("Constellation Editor", typeof(RectTransform), typeof(ConstellationEditor));
+        root.transform.SetParent(canvas, false);
+
+        var editor = root.GetComponent<ConstellationEditor>();
+        editor.photo = Box("Photo", root.transform, Vector2.zero, FrameSize, Night);
+        editor.starSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+
+        var panel = Box("Panel", root.transform, new Vector2(755f, 100f), new Vector2(360f, 500f), Cream);
+        editor.status = Label(panel, "", 28, TextAnchor.UpperLeft, Night);
+        editor.undo = PushButton("Undo", root.transform, new Vector2(755f, -205f), "되돌리기");
+        editor.finish = PushButton("Finish", root.transform, new Vector2(755f, -305f), "별자리 완성");
+
+        var help = Box("Help", root.transform, new Vector2(0f, -400f), new Vector2(1100f, 60f), Night);
+        Label(help, "별을 클릭하거나 끌어서 이어요. 선을 오른쪽 클릭하면 지워져요.", 28, TextAnchor.MiddleCenter, Cream);
+
+        root.SetActive(false);
+        return editor;
+    }
+
+    static Button PushButton(string name, Transform parent, Vector2 position, string text)
+    {
+        var box = Box(name, parent, position, new Vector2(360f, 80f), Cream);
+        Label(box, text, 32, TextAnchor.MiddleCenter, Night);
+        return box.gameObject.AddComponent<Button>();
+    }
+
+    static Text Label(RectTransform box, string text, int size, TextAnchor anchor, Color color)
+    {
+        var label = new GameObject("Label", typeof(Text)).GetComponent<Text>();
+        label.rectTransform.SetParent(box, false);
+        label.rectTransform.sizeDelta = box.sizeDelta - new Vector2(40f, 40f);
+        label.verticalOverflow = VerticalWrapMode.Overflow;
+        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.fontSize = size;
+        label.lineSpacing = 1.3f;
+        label.alignment = anchor;
+        label.color = color;
+        label.raycastTarget = false;
+        label.text = text;
+        return label;
     }
 
     static RectTransform Box(string name, Transform parent, Vector2 position, Vector2 size, Color color)

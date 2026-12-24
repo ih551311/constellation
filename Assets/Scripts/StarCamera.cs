@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 // 왼쪽 클릭으로 촬영 버튼을 눌러, 틀 안에 들어온 별을 사진으로 찍는다.
 public class StarCamera : MonoBehaviour
@@ -9,8 +8,7 @@ public class StarCamera : MonoBehaviour
     public SkyLook look;
     public RectTransform frame;
     public GameObject shutter;
-    public RectTransform photo;
-    public Sprite starSprite;
+    public ConstellationEditor editor;
 
     void Start()
     {
@@ -47,16 +45,6 @@ public class StarCamera : MonoBehaviour
     {
         look.enabled = false;
         shutter.SetActive(false);
-        photo.gameObject.SetActive(true);
-
-        foreach (var star in shot.stars)
-        {
-            var image = new GameObject("Star", typeof(Image)).GetComponent<Image>();
-            image.sprite = starSprite;
-            image.color = new Color(1f, 0.87f, 0.6f);
-            image.rectTransform.SetParent(photo, false);
-            image.rectTransform.sizeDelta = new Vector2(16f, 16f);
-            image.rectTransform.anchoredPosition = star * (photo.rect.height / 2f);
-        }
+        editor.Open(shot);
     }
 }

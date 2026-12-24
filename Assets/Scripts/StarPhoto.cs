@@ -1,14 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 
-// 찍은 사진 한 장. 아직 요정으로 만들지 않은 사진은 한 장만 저장된다.
+// 찍은 사진 한 장과 그 위에 이은 선. 아직 요정으로 만들지 않은 사진은 한 장만 저장된다.
 [Serializable]
 public class StarPhoto
 {
     // 사진 가운데가 (0, 0)이고 위쪽 끝이 y = 1인 좌표
     public List<Vector2> stars = new List<Vector2>();
+
+    // 선 하나가 잇는 두 별의 번호. 그은 순서대로 쌓인다
+    public List<Vector2Int> lines = new List<Vector2Int>();
 
     static string FilePath => Path.Combine(Application.persistentDataPath, "photo.json");
 
@@ -19,4 +23,33 @@ public class StarPhoto
         File.Exists(FilePath) ? JsonUtility.FromJson<StarPhoto>(File.ReadAllText(FilePath)) : null;
 
     public static void Delete() => File.Delete(FilePath);
+
+    public HashSet<int> LinkedStars() => new HashSet<int>(lines.SelectMany(l => new[] { l.x, l.y }));
+
+    public bool IsOneGroup()
+    {
+        if (lines.Count == 0) return false;
+
+        var reached = new HashSet<int> { lines[0].x };
+        bool grew = true;
+        while (grew)
+        {
+            grew = false;
+            foreach (var line in lines)
+                if (reached.Contains(line.x) != reached.Contains(line.y))
+                {
+                    reached.Add(line.x);
+                    reached.Add(line.y);
+                    grew = true;
+                }
+        }
+        return reached.Count == LinkedStars().Count;
+    }
+
+    // 같은 두 별을 이미 이었으면 아무것도 하지 않는다
+    public void Link(int a, int b)
+    {
+        if (a != b && !lines.Contains(new Vector2Int(a, b)) && !lines.Contains(new Vector2Int(b, a)))
+            lines.Add(new Vector2Int(a, b));
+    }
 }
