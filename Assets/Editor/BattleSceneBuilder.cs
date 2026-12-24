@@ -74,6 +74,8 @@ public static class BattleSceneBuilder
 
         if (battle.result == null) BuildUI(battle);
         if (battle.deck == null) battle.deck = BuildDeck(battle.retreat.transform.parent);
+        battle.deck.drawings = Skills.All.Select(s => Ui.Art(s.id)).ToArray();
+        EditorUtility.SetDirty(battle.deck);
         SpaceSceneBuilder.AddEventSystem();
 
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -246,7 +248,6 @@ public static class BattleSceneBuilder
             card.skillName = Ui.Write(paper, "", new Vector2(0f, -64f), new Vector2(180f, 40f), 28, Ui.Ink);
             card.owner = Ui.Write(paper, "", new Vector2(0f, -95f), new Vector2(180f, 34f), 21, Ui.Ink);
         }
-        deck.drawings = Skills.All.Where(s => s.ready).Select(s => Ui.Art(s.id)).ToArray();
         return deck;
     }
 

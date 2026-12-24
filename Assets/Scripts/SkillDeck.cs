@@ -56,7 +56,7 @@ public class SkillDeck : MonoBehaviour
     // 살아 있는 요정의 스킬 중, 손에 없는 것을 하나 뽑는다. 같은 스킬은 한 장으로 합쳐진다
     void Deal(Card card)
     {
-        var waiting = Unit.Alive(true).Select(u => u.Skill).Where(s => s != null && s.ready).Distinct()
+        var waiting = Unit.Alive(true).Select(u => u.Skill).Where(s => s != null).Distinct()
             .Where(s => cards.All(c => c.skill != s)).ToList();
         if (waiting.Count > 1) waiting.Remove(lastUsed); // 방금 쓴 카드가 곧바로 돌아오지 않게
         if (waiting.Count > 0) card.skill = waiting[Random.Range(0, waiting.Count)];

@@ -103,6 +103,11 @@ public partial class Unit : MonoBehaviour
     void Update()
     {
         var target = (IsHealer ? MostWounded(HealBelow) : null) ?? (isFairy ? null : Taunter) ?? Nearest();
+        if (Time.time < stunnedUntil)
+        {
+            agent.ResetPath();
+            return;
+        }
         if (target == null)
         {
             agent.stoppingDistance = 0.1f;
@@ -204,6 +209,13 @@ public partial class Unit : MonoBehaviour
     void TakeDamage(int damage, Unit from = null)
     {
         if (isFairy && from != null && Cover.Between(transform.position, from.transform.position)) damage = Mathf.CeilToInt(damage * Cover.DamageTaken);
+        if (Time.time < guardedUntil && guardian.enabled)
+        {
+            guardian.TakeDamage(damage, from);
+            return;
+        }
+        if (Time.time < markedUntil) damage = Mathf.CeilToInt(damage * MarkTaken);
+        if (Time.time < sturdyUntil) damage = Mathf.CeilToInt(damage * SturdyTaken);
         if (IsTank) damage = Mathf.CeilToInt(damage * TankBlock);
         if (Time.time < shieldUntil) damage = Mathf.CeilToInt(damage * ShieldTaken);
         SetHealth(Health - damage);
