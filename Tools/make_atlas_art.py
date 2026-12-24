@@ -217,60 +217,17 @@ paper(620, 76, 6, lambda d: None).save(OUT / "Strip.png")
 blot().save(OUT / "Blot.png")
 
 
-# 로비의 메달 버튼에 넣는 그림도 작은 별자리다
+# 상점의 물건 그림도 작은 별자리다
 ICONS = {
-    "Camera": ([(18, 54), (54, 54), (64, 36), (98, 36), (108, 54), (142, 54), (142, 124), (18, 124), (80, 88)],
-               [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 0)], {8}),
     "Book": ([(80, 44), (22, 34), (22, 116), (80, 130), (138, 116), (138, 34), (50, 74), (110, 74)],
              [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 0), (0, 3)], {6, 7}),
-    "Shop": ([(18, 64), (36, 30), (124, 30), (142, 64), (32, 134), (128, 134), (80, 98)],
-             [(0, 1), (1, 2), (2, 3), (3, 0), (0, 4), (4, 5), (5, 3)], {6}),
-    "Trophy": ([(40, 26), (120, 26), (108, 80), (80, 100), (52, 80), (54, 140), (106, 140), (80, 58)],
-               [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (3, 5), (5, 6), (6, 3)], {7}),
-    "Gear": ([(80 + 56 * math.cos(math.pi / 8 + i * math.pi / 4), 80 + 56 * math.sin(math.pi / 8 + i * math.pi / 4)) for i in range(8)] + [(80, 80)],
-             [(i, (i + 1) % 8) for i in range(8)], {8}),
     "Deploy": ([(80, 46), (80, 124), (22, 24), (34, 84), (138, 24), (126, 84)],
                [(0, 2), (2, 3), (3, 0), (0, 4), (4, 5), (5, 0), (0, 1)], {0}),
 }
 
 
-def medal(size=360):
-    """나침반 바늘이 여덟 개 달린 둥근 종이 메달."""
-    c = size / 2
-    needles = Image.new("L", (size * S, size * S), 0)
-    d = ImageDraw.Draw(needles)
-    for i in range(16):
-        a = i * math.pi / 8
-        far = c - 6 if i % 4 == 0 else c - 20 if i % 2 == 0 else c - 36
-        half = 0.13 if i % 2 == 0 else 0.07
-        d.polygon([((c + far * math.sin(a)) * S, (c - far * math.cos(a)) * S)] +
-                  [((c + (c - 44) * math.sin(a + k)) * S, (c - (c - 44) * math.cos(a + k)) * S) for k in (half, -half)], fill=255)
-    needles = np.asarray(needles.resize((size, size), Image.LANCZOS), float)[..., None] / 255
-
-    y, x = np.mgrid[0:size, 0:size]
-    far = np.hypot(x - c + 0.5, y - c + 0.5)
-    disc = np.clip(c - 42 + 1.5 * np.sin(np.arctan2(y - c, x - c) * 11) - far, 0, 1)[..., None]
-    sheet = np.asarray(paper(size + 80, size + 80, 6, lambda _: None).crop((40, 40, size + 40, size + 40)), float)[..., :3]
-    sheet *= (1 - 0.28 * np.exp(-np.clip(c - 42 - far, 0, None) / 12))[..., None]
-
-    def rings(d):
-        for r, w in ((c - 56, 2.4), (c - 66, 1.3)):
-            stroke(d, [(c + r * math.cos(k / 24 * math.pi), c + r * math.sin(k / 24 * math.pi)) for k in range(49)], w, 200, 0.5)
-        for k in range(72):
-            a, long = k * math.pi / 36, 8 if k % 6 == 0 else 5
-            d.line([((c + r * math.cos(a)) * S, (c + r * math.sin(a)) * S) for r in (c - 57, c - 57 - long)], fill=170, width=4)
-    layer = Image.new("L", (size * S, size * S), 0)
-    rings(ImageDraw.Draw(layer))
-    ink_lines = np.asarray(layer.resize((size, size), Image.LANCZOS), float)[..., None] / 255
-    sheet = sheet * (1 - ink_lines) + np.array([120, 84, 48.0]) * ink_lines
-    metal = np.array([176, 134, 78.0]) * (0.86 + 0.28 * noise(size, size, 24)[..., None])
-    color = metal * (1 - disc) + sheet * disc
-    return Image.fromarray(np.dstack([color, np.maximum(needles, disc)[..., 0] * 255]).clip(0, 255).astype(np.uint8))
-
-
 for name, parts in ICONS.items():
     weapon(*parts).save(OUT / f"{name}.png")
-medal().save(OUT / "Medal.png")
 paper(1500, 900, 16, lambda _: None).save(OUT / "Sheet.png")
 paper(330, 430, 8, lambda d: [stroke(d, seg, w, 190, 0.9) for i, w in ((15, 2.2), (23, 1.1)) for seg in
       ([(i, i), (330 - i, i)], [(330 - i, i), (330 - i, 430 - i)], [(330 - i, 430 - i), (i, 430 - i)], [(i, 430 - i), (i, i)])]).save(OUT / "FairyCard.png")
