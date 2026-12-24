@@ -17,6 +17,9 @@ public class StarCamera : MonoBehaviour
 
     void Start()
     {
+        // 에디터에서 켜 둔 채 저장했어도 처음에는 숨긴다
+        editor.gameObject.SetActive(false);
+        birth.gameObject.SetActive(false);
         leave.onClick.AddListener(Leave);
         var saved = StarPhoto.Load();
         if (saved != null) Show(saved);

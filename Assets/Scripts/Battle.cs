@@ -30,6 +30,8 @@ public class Battle : MonoBehaviour
     public Unit bossPrefab;
     public Text progress;
     public Text coinCount;
+    public GameObject progressPanel; // 결과가 나오면 숨긴다
+    public GameObject coinPanel;
     public Button retreat;
     public SkillDeck deck;
     public GameObject result;
@@ -54,6 +56,7 @@ public class Battle : MonoBehaviour
         save = SaveData.Load();
         earned = 0;
         bossFell = false;
+        result.SetActive(false); // 에디터에서 켜 둔 채 저장했어도
         foreach (var sameRole in Team().GroupBy(f => f.role))
         {
             var fairies = sameRole.ToList();
@@ -146,8 +149,8 @@ public class Battle : MonoBehaviour
         if (bossFell) save.bossKills++;
         save.Save();
 
-        progress.transform.parent.gameObject.SetActive(false);
-        coinCount.transform.parent.gameObject.SetActive(false);
+        progressPanel.SetActive(false);
+        coinPanel.SetActive(false);
         resultCoins.text = earned.ToString("N0");
         retreat.gameObject.SetActive(false);
         deck.gameObject.SetActive(false);

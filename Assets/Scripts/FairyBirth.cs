@@ -19,13 +19,13 @@ public class FairyBirth : MonoBehaviour
     public InputField fairyName;
     public InputField constellationName;
     public Button confirm;
+    public FarewellPage farewell;
 
     Vector2 pagePlace;
     StarPhoto photo;
     SaveData save;
     FairyData fairy;
     Transform fairyBody;
-    RectTransform farewell;
 
     public void Open(StarPhoto source, GameObject body)
     {
@@ -35,6 +35,13 @@ public class FairyBirth : MonoBehaviour
         page.anchoredPosition = pagePlace + Vector2.right * 1200f;
         gameObject.SetActive(true);
 
+        // 에디터에서 켜 둔 채 저장했어도 처음에는 숨긴다
+        ring.gameObject.SetActive(false);
+        abilities.SetActive(false);
+        farewell.gameObject.SetActive(false);
+        prompt.SetActive(true);
+        foreach (var stamp in stamps) stamp.gameObject.SetActive(false);
+
         for (int i = 0; i < roles.Length; i++)
         {
             var role = (Role)i;
@@ -42,6 +49,7 @@ public class FairyBirth : MonoBehaviour
         }
         foreach (int sign in Zodiac.Found(photo)) constellationName.text = Zodiac.All[sign].name; // 찾은 별자리의 이름을 미리 적어 준다
         confirm.onClick.AddListener(Confirm);
+        farewell.Connect(save, Confirm);
         fairyBody = body.transform.Find("Body");
         StartCoroutine(BeBorn(body.GetComponentInChildren<ConstellationView>(), fairyBody));
     }
@@ -105,7 +113,7 @@ public class FairyBirth : MonoBehaviour
         prompt.SetActive(false);
         Skills.PaintBody(fairyBody, Skills.RoleColors[(int)role]);
         ring.gameObject.SetActive(true);
-        ring.anchoredPosition = ((RectTransform)roles[(int)role].transform).anchoredPosition;
+        ring.position = roles[(int)role].transform.position;
         var skill = Skills.Find(fairy.skill);
         stats.text = $"체력 {fairy.health}     공격력 {fairy.attack}";
         skillName.text = skill.name;
@@ -122,14 +130,15 @@ public class FairyBirth : MonoBehaviour
         {
             yield return new WaitForSeconds(0.25f + 0.12f * i);
             var stamp = stamps[i];
+            Vector3 full = stamp.localScale;
             stamp.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-14f, 14f));
             stamp.gameObject.SetActive(true);
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.1f)
             {
-                stamp.localScale = Vector3.one * Mathf.Lerp(1.9f, 1f, t * t);
+                stamp.localScale = full * Mathf.Lerp(1.9f, 1f, t * t);
                 yield return null;
             }
-            stamp.localScale = Vector3.one;
+            stamp.localScale = full;
 
             // 도장이 닿는 순간 종이가 살짝 밀린다
             page.anchoredPosition = pagePlace + new Vector2(Random.Range(-2f, 2f), -5f);
@@ -144,7 +153,7 @@ public class FairyBirth : MonoBehaviour
     {
         if (save.fairies.Count >= save.storage)
         {
-            DrawFarewell(0, null);
+            farewell.Open();
             return;
         }
 
@@ -155,21 +164,5 @@ public class FairyBirth : MonoBehaviour
         save.Save();
         StarPhoto.Delete();
         MainMenu.Open(MainMenu.Page.Lobby);
-    }
-
-    // 보관할 자리가 없으면, 있던 요정 한 명을 떠나보내야 새 요정이 들어온다
-    void DrawFarewell(int first, FairyData leaving)
-    {
-        if (farewell != null) Destroy(farewell.gameObject);
-        farewell = Ui.Drawing("Farewell", transform, "Sheet", Vector2.zero, new Vector2(1500f, 900f), Color.white);
-        farewell.GetComponent<Image>().raycastTarget = true; // 뒤의 버튼이 눌리지 않게
-        Ui.Write(farewell, "요정이 머물 자리가 없어요. 누구를 떠나보낼까요?", new Vector2(0f, 345f), new Vector2(1300f, 70f), 42, Ui.Ink);
-        first = FairyCard.DrawRow(farewell, save.fairies, 75f, first, f => f == leaving, f => DrawFarewell(first, f), to => DrawFarewell(to, leaving));
-        Ui.Tag(farewell, new Vector2(-230f, -325f), "돌아가기", () => Destroy(farewell.gameObject));
-        Ui.Tag(farewell, new Vector2(230f, -325f), "떠나보내기", () =>
-        {
-            save.fairies.Remove(leaving);
-            Confirm();
-        }, leaving != null);
     }
 }

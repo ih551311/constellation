@@ -7,9 +7,9 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
-// 전투 씬과 임시 유닛 프리팹을 만든다. 이미 있으면 빠진 것만 채운다.
+// 전투 씬의 지형, 돌담, 임시 유닛 프리팹을 만든다. 이미 있으면 빠진 것만 채운다.
+// 화면(UI)은 만들지 않는다. 씬의 캔버스를 직접 고친다.
 public static class BattleSceneBuilder
 {
     const string ScenePath = "Assets/Scenes/Battle.unity";
@@ -72,14 +72,14 @@ public static class BattleSceneBuilder
         if (battle.enemyPrefab == null) battle.enemyPrefab = GetOrBuildUnit("Enemy", false);
         if (battle.bossPrefab == null) battle.bossPrefab = GetOrBuildUnit("Boss", false);
 
-        if (battle.result == null) BuildUI(battle);
-        if (battle.deck == null) battle.deck = BuildDeck(battle.retreat.transform.parent);
-        battle.deck.drawings = Skills.All.Select(s => Ui.Art(s.id)).ToArray();
-        EditorUtility.SetDirty(battle.deck);
-        SpaceSceneBuilder.AddEventSystem();
+        if (battle.deck == null) Debug.LogError("Battle의 Deck이 비어 있어요. 캔버스의 Skill Deck을 연결해 주세요.");
+        else
+        {
+            battle.deck.drawings = Skills.All.Select(s => Ui.Art(s.id)).ToArray();
+            EditorUtility.SetDirty(battle.deck);
+        }
 
         EditorSceneManager.SaveScene(scene, ScenePath);
-        SpaceSceneBuilder.AddToBuild(ScenePath);
     }
 
     static Unit GetOrBuildUnit(string name, bool isFairy)
@@ -185,72 +185,6 @@ public static class BattleSceneBuilder
         }
     }
 
-    static void BuildUI(Battle battle)
-    {
-        var canvas = Ui.NewCanvas("Battle UI").transform;
-        battle.progress = Ui.PaperTag("Progress", canvas, new Vector2(-740f, 470f), "").GetComponentInChildren<Text>();
-        battle.retreat = Ui.PushButton("Retreat", canvas, new Vector2(815f, 470f), "후퇴");
-        ((RectTransform)battle.retreat.transform).sizeDelta = new Vector2(230f, 72f);
-
-        var coins = Ui.Drawing("Coins", canvas, "Strip", new Vector2(575f, 470f), new Vector2(200f, 62f), Color.white);
-        Ui.Drawing("Picture", coins, "Coin", new Vector2(-62f, 0f), new Vector2(44f, 44f), Color.white);
-        battle.coinCount = Ui.Write(coins, "", new Vector2(22f, 0f), new Vector2(120f, 44f), 30, Ui.Ink);
-
-        var page = Ui.Drawing("Result", canvas, "Page", Vector2.zero, new Vector2(860f, 1000f), Color.white);
-        page.localRotation = Quaternion.Euler(0f, 0f, 0.8f);
-        battle.result = page.gameObject;
-        battle.resultTitle = Line(page, "", 300f, 60, Ui.StampRed);
-        battle.resultReached = Line(page, "", 210f, 36, Ui.Ink);
-        Ui.Drawing("Picture", page, "Coin", new Vector2(-75f, 125f), new Vector2(56f, 56f), Color.white);
-        battle.resultCoins = Ui.Write(page, "", new Vector2(35f, 125f), new Vector2(200f, 60f), 46, Ui.Ink);
-        Line(page, "돌아온 요정", 40f, 30, Ui.FadedInk);
-        battle.resultKept = Line(page, "", -20f, 38, Ui.Ink);
-        Line(page, "사라진 요정", -120f, 30, Ui.FadedInk);
-        battle.resultLost = Line(page, "", -180f, 38, Ui.Ink);
-        battle.lobby = Ui.PushButton("Lobby", page, new Vector2(-175f, -345f), "로비로", 320f);
-        battle.again = Ui.PushButton("Again", page, new Vector2(175f, -345f), "다시 출전", 320f);
-        page.gameObject.SetActive(false);
-    }
-
-    static SkillDeck BuildDeck(Transform canvas)
-    {
-        var root = new GameObject("Skill Deck", typeof(RectTransform), typeof(SkillDeck));
-        root.transform.SetParent(canvas, false);
-        root.transform.SetSiblingIndex(0); // 결과 화면보다 뒤에
-        var deck = root.GetComponent<SkillDeck>();
-
-        var strip = Ui.Drawing("Cost", root.transform, "Strip", new Vector2(-620f, -478f), new Vector2(620f, 76f), Color.white);
-        deck.costNumber = Ui.Write(strip, "", new Vector2(-262f, 0f), new Vector2(70f, 60f), 44, Ui.StampRed);
-        deck.costStars = new Image[10];
-        for (int i = 0; i < 10; i++)
-        {
-            var place = new Vector2(-202f + 49f * i, 0f);
-            var empty = new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.16f);
-            Ui.Drawing("Empty", strip, "Stamp", place, new Vector2(42f, 42f), empty);
-            deck.costStars[i] = Ui.Drawing("Star", strip, "Stamp", place, new Vector2(42f, 42f), Ui.StampRed).GetComponent<Image>();
-            deck.costStars[i].type = Image.Type.Filled;
-            deck.costStars[i].fillMethod = Image.FillMethod.Vertical;
-        }
-
-        deck.cards = new SkillDeck.Card[3];
-        for (int i = 0; i < 3; i++)
-        {
-            var paper = Ui.Drawing("Card " + (i + 1), root.transform, "Card", new Vector2(405f + 215f * i, -385f), new Vector2(200f, 270f), Color.white);
-            paper.localRotation = Quaternion.Euler(0f, 0f, new[] { 1.5f, -0.6f, -2f }[i]);
-            paper.GetComponent<Image>().raycastTarget = true;
-            var card = deck.cards[i] = new SkillDeck.Card();
-            card.button = paper.gameObject.AddComponent<Button>();
-            card.button.transition = Selectable.Transition.None; // 흐리게 하는 것은 SkillDeck이 한다
-            card.look = paper.gameObject.AddComponent<CanvasGroup>();
-            card.blot = Ui.Drawing("Blot", paper, "Blot", new Vector2(0f, 28f), new Vector2(150f, 150f), Color.white).GetComponent<Image>();
-            card.drawing = Ui.Drawing("Drawing", paper, "Whirl", new Vector2(0f, 28f), new Vector2(136f, 136f), Ui.Ink).GetComponent<Image>();
-            card.cost = Ui.Write(paper, "", new Vector2(-64f, 98f), new Vector2(50f, 50f), 40, Ui.StampRed);
-            card.skillName = Ui.Write(paper, "", new Vector2(0f, -64f), new Vector2(180f, 40f), 28, Ui.Ink);
-            card.owner = Ui.Write(paper, "", new Vector2(0f, -95f), new Vector2(180f, 34f), 21, Ui.Ink);
-        }
-        return deck;
-    }
-
     static InkMark GetOrBuildInk()
     {
         const string path = "Assets/Prefabs/InkMark.prefab";
@@ -279,9 +213,6 @@ public static class BattleSceneBuilder
         Object.DestroyImmediate(star);
         return prefab;
     }
-
-    static Text Line(Transform page, string text, float y, int size, Color color) =>
-        Ui.Write(page, text, new Vector2(0f, y), new Vector2(680f, size + 24f), size, color);
 
     // 임시 화살과 별가루: 별과 가는 자루
     static Projectile GetOrBuildShot(string name, float shaft, params Vector3[] stars)

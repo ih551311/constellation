@@ -17,6 +17,9 @@ public static class StarPhotoCheck
         Debug.Log("완성 조건 검사 끝");
     }
 
+    [MenuItem("별자리/저장된 사진 지우기 (시험용)")]
+    static void DeletePhoto() => StarPhoto.Delete();
+
     static void Expect(string name, int linkedStars, bool oneGroup, params (int a, int b)[] links)
     {
         var photo = new StarPhoto();

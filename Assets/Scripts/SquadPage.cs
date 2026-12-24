@@ -1,0 +1,79 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+// 출전할 요정 고르기. 지난 편성은 기억하지 않는다.
+public class SquadPage : MenuPage
+{
+    public Button back;
+    public GameObject noFairies; // 요정이 없을 때 보이는 것
+    public Button takePhoto;
+    public GameObject content;   // 요정이 있을 때 보이는 것
+    public CardRow cards;
+    public Text gems;
+    public Text count;
+    public Button deploy;
+
+    readonly List<FairyData> squad = new List<FairyData>();
+    readonly List<FairyData> guarded = new List<FairyData>();
+
+    int GuardCost => guarded.Count * Economy.GuardGems;
+
+    protected override void Connect()
+    {
+        back.onClick.AddListener(() => menu.Show(MainMenu.Page.Lobby));
+        takePhoto.onClick.AddListener(menu.TakePhoto);
+        deploy.onClick.AddListener(Deploy);
+        cards.Connect(Pick, menu.Refresh);
+        foreach (var card in cards.cards) card.guard.onClick.AddListener(() => Guard(card.Fairy));
+    }
+
+    public override void Refresh()
+    {
+        squad.RemoveAll(f => !Data.fairies.Contains(f)); // 그사이에 떠나보낸 요정
+        guarded.RemoveAll(f => !squad.Contains(f));
+
+        bool any = Data.fairies.Count > 0;
+        noFairies.SetActive(!any);
+        content.SetActive(any);
+        if (!any) return;
+
+        cards.Show(Data.fairies, squad.Contains);
+        foreach (var card in cards.cards)
+        {
+            bool on = guarded.Contains(card.Fairy);
+            card.ShowGuard(squad.Contains(card.Fairy), on, on || Data.gems >= GuardCost + Economy.GuardGems);
+        }
+        gems.text = (Data.gems - GuardCost).ToString("N0");
+        count.text = $"{squad.Count} / {Data.squadSize}명";
+        Ui.Enable(deploy, squad.Count > 0);
+    }
+
+    void Pick(FairyData fairy)
+    {
+        if (!squad.Remove(fairy))
+        {
+            if (squad.Count >= Data.squadSize) squad.RemoveAt(0); // 꽉 찼으면 먼저 고른 요정과 바꾼다
+            squad.Add(fairy);
+        }
+        menu.Refresh();
+    }
+
+    // 보석은 출전할 때 낸다
+    void Guard(FairyData fairy)
+    {
+        if (!guarded.Remove(fairy)) guarded.Add(fairy);
+        menu.Refresh();
+    }
+
+    void Deploy()
+    {
+        Battle.squad = squad.Select(f => Data.fairies.IndexOf(f)).ToArray();
+        Battle.guarded = guarded.Select(f => Data.fairies.IndexOf(f)).ToArray();
+        Data.gems -= GuardCost;
+        Data.Save();
+        SceneManager.LoadScene("Battle");
+    }
+}
