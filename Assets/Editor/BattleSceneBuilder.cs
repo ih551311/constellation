@@ -68,6 +68,7 @@ public static class BattleSceneBuilder
         if (battle == null) battle = new GameObject("Battle", typeof(Battle)).GetComponent<Battle>();
         if (battle.fairyPrefab == null) battle.fairyPrefab = GetOrBuildUnit("BattleFairy", true);
         if (battle.enemyPrefab == null) battle.enemyPrefab = GetOrBuildUnit("Enemy", false);
+        if (battle.bossPrefab == null) battle.bossPrefab = GetOrBuildUnit("Boss", false);
 
         if (battle.result == null) BuildUI(battle);
         if (battle.deck == null) battle.deck = BuildDeck(battle.retreat.transform.parent);
@@ -106,6 +107,8 @@ public static class BattleSceneBuilder
             else
             {
                 BuildDarkLump(unit.body);
+                if (name == "Boss") BuildSpikes(unit.body);
+                unit.ink = GetOrBuildInk();
                 unit.arrow = GetOrBuildShot("DarkShot", 0f);
             }
 
@@ -280,6 +283,21 @@ public static class BattleSceneBuilder
             var eye = FairyPrefabBuilder.Shape(PrimitiveType.Sphere, "Eye", Paint("Eye", new Color(1f, 0.88f, 0.55f), true), body);
             eye.transform.localPosition = new Vector3(0.17f * side, 0.55f, 0.43f);
             eye.transform.localScale = new Vector3(0.12f, 0.17f, 0.08f);
+        }
+    }
+
+    // 임시 보스: 등과 머리에 뾰족한 돌기가 돋은 큰 덩어리
+    static void BuildSpikes(Transform body)
+    {
+        var dark = Paint("Dark", Color.black);
+        for (int i = 0; i < 7; i++)
+        {
+            float angle = (-75f + 25f * i) * Mathf.Deg2Rad;
+            var way = new Vector3(Mathf.Sin(angle), Mathf.Cos(angle), -0.25f).normalized;
+            var spike = FairyPrefabBuilder.Shape(PrimitiveType.Cube, "Spike", dark, body).transform;
+            spike.localPosition = Vector3.up * 0.45f + way * 0.5f;
+            spike.localRotation = Quaternion.FromToRotation(new Vector3(1f, 1f, 1f), way);
+            spike.localScale = Vector3.one * (i % 2 == 0 ? 0.2f : 0.15f);
         }
     }
 

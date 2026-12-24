@@ -2384,7 +2384,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 60
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -7902,7 +7902,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 46
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -24526,7 +24526,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Battle
   fairyPrefab: {fileID: 7318345377712715465, guid: fef828ad05fe3a54da26a6c739af984e, type: 3}
-  enemyPrefab: {fileID: 7337193396018009753, guid: 9cea00ef42097024db34ef2df213e43c, type: 3}
+  enemyPrefab: {fileID: 3688802051970950698, guid: 9cea00ef42097024db34ef2df213e43c, type: 3}
+  bossPrefab: {fileID: 5213800430300293012, guid: 6b0ec3786c4141a44a2b3e497dcf5295, type: 3}
   progress: {fileID: 1552691219}
   coinCount: {fileID: 1806167400}
   retreat: {fileID: 268114879}
@@ -25983,7 +25984,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 44
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1

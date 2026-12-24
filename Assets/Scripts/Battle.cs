@@ -21,6 +21,7 @@ public class Battle : MonoBehaviour
 
     public Unit fairyPrefab;
     public Unit enemyPrefab;
+    public Unit bossPrefab;
     public Text progress;
     public Text coinCount;
     public Button retreat;
@@ -90,7 +91,7 @@ public class Battle : MonoBehaviour
         {
             for (int wave = 1; wave <= Stages.WaveCount(stage); wave++)
             {
-                progress.text = $"스테이지 {stage}    {wave} / {Stages.WaveCount(stage)}";
+                progress.text = $"스테이지 {stage}    " + (Stages.HasBoss(stage, wave) ? "보스" : $"{wave} / {Stages.WaveCount(stage)}");
                 front += WaveGap;
                 yield return March(front);
                 Spawn(Stages.Enemies(stage, wave), stage, front + EnemyDistance);
@@ -114,6 +115,7 @@ public class Battle : MonoBehaviour
         }
 
         stage = Stages.Count;
+        save.clearedBundles = Mathf.Max(save.clearedBundles, 1);
         retreat.interactable = false;
         yield return new WaitForSeconds(1.2f);
         Finish("첫째 묶음을 깼어요", Enumerable.Empty<Unit>());
@@ -173,7 +175,7 @@ public class Battle : MonoBehaviour
         {
             int row = i / 3, inRow = Mathf.Min(3, order.Length - row * 3);
             var place = new Vector3(x + row * 1.8f, 0f, (i % 3 - (inRow - 1) / 2f) * 1.9f);
-            Instantiate(enemyPrefab, place, Quaternion.Euler(0f, -90f, 0f)).Setup(order[i], Stages.Power(stage));
+            Instantiate(order[i] == EnemyKind.Boss ? bossPrefab : enemyPrefab, place, Quaternion.Euler(0f, -90f, 0f)).Setup(order[i], Stages.Power(stage));
         }
     }
 

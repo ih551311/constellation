@@ -11,7 +11,7 @@ public static class Economy
     public const float LevelBonus = 0.1f; // 강화 한 단계마다 태어날 때 수치의 10%
 
     static readonly int[] SquadPrices = { 200, 500, 1000, 1800, 3000, 5000, 8000 };
-    static readonly int[] KillCoins = { 8, 9, 6, 20 }; // 근접형, 원거리형, 빠른 적, 단단한 적
+    static readonly int[] KillCoins = { 8, 9, 6, 20, 200 }; // 근접형, 원거리형, 빠른 적, 단단한 적, 보스
 
     public static int SquadPrice(SaveData save) => SquadPrices[Mathf.Clamp(save.squadSize - 1, 0, SquadPrices.Length - 1)];
 

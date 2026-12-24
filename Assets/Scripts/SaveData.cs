@@ -15,6 +15,7 @@ public class SaveData
     public int coins = 300; // 임시 값: 처음에 주는 코인
     public int gems;
     public int films = 1;
+    public int clearedBundles; // 깬 묶음 수
 
     public const int FirstStorage = 6; // 임시 값
 

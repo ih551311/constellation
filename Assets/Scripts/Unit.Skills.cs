@@ -28,8 +28,8 @@ public partial class Unit
     public Skill Skill { get; private set; }
     public int Attack => attack;
 
-    int Power => Mathf.RoundToInt(attack * (Time.time < cheerUntil ? CheerPower : 1f));
-    float Interval => interval * (Time.time < flurryUntil ? FlurrySpeed : 1f);
+    int Power => Mathf.RoundToInt(attack * (Time.time < cheerUntil ? CheerPower : 1f) * (raging ? RagePower : 1f));
+    float Interval => interval * (Time.time < flurryUntil ? FlurrySpeed : 1f) * (raging ? RageSpeed : 1f);
     static Unit Taunter => Time.time < tauntUntil && taunter != null && taunter.enabled ? taunter : null;
 
     // 써도 아무 일이 없을 때는 카드를 누를 수 없게 한다

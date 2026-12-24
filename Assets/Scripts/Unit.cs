@@ -18,16 +18,16 @@ public partial class Unit : MonoBehaviour
     const float HealPower = 2f; // 회복량 = 공격력의 몇 배
     const float HealBelow = 0.85f; // 살짝 다친 것은 두고 공격한다. 혼자 출전해도 이길 수 있게
 
-    // 순서는 근접형, 원거리형, 빠른 적, 단단한 적
-    static readonly int[] EnemyHealth = { 150, 90, 70, 420 };
-    static readonly int[] EnemyAttack = { 10, 12, 7, 18 };
-    static readonly float[] EnemyRange = { 1.5f, 5.5f, 1.4f, 1.8f };
-    static readonly float[] EnemyInterval = { 1f, 1.6f, 0.6f, 1.8f };
-    static readonly float[] EnemySpeed = { 2.5f, 2.2f, 5f, 1.3f };
-    static readonly float[] EnemySize = { 1f, 0.85f, 0.65f, 1.5f };
+    // 순서는 근접형, 원거리형, 빠른 적, 단단한 적, 보스
+    static readonly int[] EnemyHealth = { 150, 90, 70, 420, 2000 };
+    static readonly int[] EnemyAttack = { 10, 12, 7, 18, 26 };
+    static readonly float[] EnemyRange = { 1.5f, 5.5f, 1.4f, 1.8f, 2.2f };
+    static readonly float[] EnemyInterval = { 1f, 1.6f, 0.6f, 1.8f, 1.8f };
+    static readonly float[] EnemySpeed = { 2.5f, 2.2f, 5f, 1.3f, 1.5f };
+    static readonly float[] EnemySize = { 1f, 0.85f, 0.65f, 1.5f, 2.3f };
     static readonly Color[] EnemyColor =
     {
-        new Color(0.13f, 0.11f, 0.2f), new Color(0.12f, 0.2f, 0.3f), new Color(0.3f, 0.12f, 0.2f), new Color(0.1f, 0.1f, 0.11f),
+        new Color(0.13f, 0.11f, 0.2f), new Color(0.12f, 0.2f, 0.3f), new Color(0.3f, 0.12f, 0.2f), new Color(0.1f, 0.1f, 0.11f), new Color(0.17f, 0.1f, 0.24f),
     };
 
     public bool isFairy;
@@ -96,6 +96,7 @@ public partial class Unit : MonoBehaviour
         agent.speed = EnemySpeed[i];
         transform.localScale = Vector3.one * EnemySize[i];
         Skills.PaintBody(body, EnemyColor[i]);
+        if (kind == EnemyKind.Boss) StartBoss();
     }
 
     void Update()
@@ -107,6 +108,7 @@ public partial class Unit : MonoBehaviour
             agent.SetDestination(Rally);
             return;
         }
+        if (isBoss && ActAsBoss(target)) return;
 
         if (Distance(target) > range)
         {
@@ -135,7 +137,9 @@ public partial class Unit : MonoBehaviour
 
     Unit MostWounded(float below) => Alive(true).Where(u => u.Health < u.maxHealth * below).OrderBy(u => (float)u.Health / u.maxHealth).FirstOrDefault();
 
-    float Distance(Unit other) => Vector3.Distance(transform.position, other.transform.position);
+    // 덩치가 큰 상대와는 몸이 겹치지 않게 그만큼 떨어져서 싸운다
+    float Distance(Unit other) => Vector3.Distance(transform.position, other.transform.position)
+        - Mathf.Max(0f, transform.localScale.x - 1f) * 0.5f - Mathf.Max(0f, other.transform.localScale.x - 1f) * 0.5f;
 
     // 몸을 뒤로 뺐다가 들이받고 제자리로 돌아온다
     IEnumerator Strike(Unit target)
@@ -172,7 +176,10 @@ public partial class Unit : MonoBehaviour
 
     void SetForward(float z) => body.localPosition = new Vector3(0f, body.localPosition.y, z);
 
-    void Push(Vector3 offset) => StartCoroutine(PushBack(offset));
+    void Push(Vector3 offset)
+    {
+        if (!isBoss) StartCoroutine(PushBack(offset)); // 보스는 밀리지 않는다
+    }
 
     IEnumerator PushBack(Vector3 offset)
     {
@@ -188,8 +195,13 @@ public partial class Unit : MonoBehaviour
         if (IsTank) damage = Mathf.CeilToInt(damage * TankBlock);
         if (Time.time < shieldUntil) damage = Mathf.CeilToInt(damage * ShieldTaken);
         SetHealth(Health - damage);
-        if (Health > 0) StartCoroutine(Flinch());
-        else Fall();
+        if (Health <= 0)
+        {
+            Fall();
+            return;
+        }
+        if (!slamming) StartCoroutine(Flinch());
+        RageIfHurt();
     }
 
     void Heal(int amount) => SetHealth(Health + amount);
@@ -240,6 +252,7 @@ public partial class Unit : MonoBehaviour
     void Fall()
     {
         if (!isFairy) Battle.Earn(coins);
+        body.localPosition = Vector3.zero;
         StopAllCoroutines();
         enabled = false; // 살아 있는 목록에서 빠져서 더는 표적이 되지 않는다
         agent.enabled = false;
