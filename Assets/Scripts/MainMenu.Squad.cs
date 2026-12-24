@@ -10,12 +10,6 @@ public partial class MainMenu
     readonly List<FairyData> squad = new List<FairyData>();
     int firstCard;
 
-    void Turn(int cards)
-    {
-        firstCard += cards;
-        Redraw();
-    }
-
     void DrawSquad()
     {
         var sheet = Drawing("Sheet", screen, "Sheet", new Vector2(0f, 10f), new Vector2(1500f, 960f), Color.white);
@@ -25,11 +19,11 @@ public partial class MainMenu
         if (save.fairies.Count == 0)
         {
             Write(sheet, "아직 요정이 없어요", new Vector2(0f, 60f), new Vector2(900f, 80f), 44, FadedInk);
-            Tag(sheet, new Vector2(0f, -80f), "별 찍으러 가기", () => SceneManager.LoadScene("Space"));
+            Tag(sheet, new Vector2(0f, -80f), "별 찍으러 가기", TakePhoto);
             return;
         }
 
-        DrawFairyCards(sheet, save.fairies, 105f, ref firstCard, squad.Contains, Pick);
+        firstCard = FairyCard.DrawRow(sheet, save.fairies, 105f, firstCard, squad.Contains, Pick, first => { firstCard = first; Redraw(); });
         Write(sheet, $"{squad.Count} / {save.squadSize}명", new Vector2(0f, -265f), new Vector2(400f, 60f), 44, StampRed);
         Tag(sheet, new Vector2(0f, -355f), "출전하기", Deploy, squad.Count > 0, 420f, 96f, 42);
         Write(sheet, "지면 함께 떠난 요정이 모두 사라져요", new Vector2(0f, -425f), new Vector2(900f, 40f), 26, StampRed);

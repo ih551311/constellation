@@ -37,7 +37,7 @@ public partial class Unit
     {
         switch (Skill.id)
         {
-            case "StardustHeal": return MostWounded() != null;
+            case "StardustHeal": return MostWounded(1f) != null;
             case "Whirl": return Alive(false).Any(e => Distance(e) <= WhirlRadius);
             default: return Alive(false).Any();
         }

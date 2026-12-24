@@ -274,3 +274,32 @@ medal().save(OUT / "Medal.png")
 paper(1500, 900, 16, lambda _: None).save(OUT / "Sheet.png")
 paper(330, 430, 8, lambda d: [stroke(d, seg, w, 190, 0.9) for i, w in ((15, 2.2), (23, 1.1)) for seg in
       ([(i, i), (330 - i, i)], [(330 - i, i), (330 - i, 430 - i)], [(330 - i, 430 - i), (i, 430 - i)], [(i, 430 - i), (i, i)])]).save(OUT / "FairyCard.png")
+
+
+def painted(size, shapes):
+    """색을 칠하고 잉크로 테두리를 두른 작은 그림: (모양, 색) 목록."""
+    color, alpha = np.zeros((size, size, 3)), np.zeros((size, size, 1))
+    for points, rgb in shapes:
+        im = Image.new("L", (size * S, size * S), 0)
+        ImageDraw.Draw(im).polygon([(x * S, y * S) for x, y in points], fill=255)
+        fill = np.asarray(im.resize((size, size), Image.LANCZOS), float)[..., None] / 255
+        im = Image.new("L", (size * S, size * S), 0)
+        stroke(ImageDraw.Draw(im), list(points) + [points[0]], size / 26, 255, 0.5)
+        line = np.asarray(im.resize((size, size), Image.LANCZOS), float)[..., None] / 255
+        wash = np.array(rgb, float) * (0.9 + 0.2 * noise(size, size, size // 5)[..., None])
+        color = color * (1 - fill) + wash * fill
+        color = color * (1 - line) + np.array([74, 46, 24.0]) * line
+        alpha = np.maximum(alpha, np.maximum(fill, line))
+    return Image.fromarray(np.dstack([color, alpha * 255]).clip(0, 255).astype(np.uint8))
+
+
+def circle(cx, cy, r, n=40):
+    return [(cx + r * math.cos(k * 2 * math.pi / n), cy + r * math.sin(k * 2 * math.pi / n)) for k in range(n)]
+
+
+painted(128, [(circle(64, 64, 54), (232, 178, 74)), (star_points(64, 66, 34, 0, 0.5, 0.02), (250, 218, 130))]).save(OUT / "Coin.png")
+painted(128, [([(34, 20), (94, 20), (118, 50), (64, 114), (10, 50)], (120, 206, 176)), ([(44, 50), (84, 50), (64, 110)], (168, 232, 206)),
+              ([(34, 20), (64, 50), (94, 20)], (196, 242, 224))]).save(OUT / "Gem.png")
+painted(128, [([(66, 40), (120, 40), (120, 100), (66, 100)], (150, 118, 84)), ([(74, 52), (112, 52), (112, 88), (74, 88)], (52, 66, 112)),
+              ([(14, 26), (74, 26), (74, 114), (14, 114)], (196, 84, 60)), ([(14, 50), (74, 50), (74, 88), (14, 88)], (240, 214, 160)),
+              ([(32, 10), (56, 10), (56, 26), (32, 26)], (120, 92, 66)), (star_points(44, 70, 14, 0, 0.5, 0.02), (232, 178, 74))]).save(OUT / "Film.png")

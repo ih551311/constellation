@@ -3,14 +3,20 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-// 게임 진행 저장. 지금은 요정 목록만 들어 있다.
+// 게임 진행 저장. 나중에 더한 항목이 예전 저장 파일에 없으면 여기 적힌 처음 값이 쓰인다.
 [Serializable]
 public class SaveData
 {
     public List<FairyData> fairies = new List<FairyData>();
     public int[] madeByRole = new int[4]; // 자동 이름의 순번. 요정이 사라져도 줄지 않는다
 
-    public int squadSize = 1; // 한 번에 출전하는 요정 수. 최대 8
+    public int squadSize = 1; // 한 번에 출전하는 요정 수
+    public int storage = FirstStorage; // 보관할 수 있는 요정 수
+    public int coins = 300; // 임시 값: 처음에 주는 코인
+    public int gems;
+    public int films = 1;
+
+    public const int FirstStorage = 6; // 임시 값
 
     static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
 

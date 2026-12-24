@@ -16,6 +16,7 @@ public partial class Unit : MonoBehaviour
     const float TankBlock = 0.7f; // 탱커는 방패로 막아 피해를 이만큼만 받는다
     const float TankPush = 0.8f;
     const float HealPower = 2f; // 회복량 = 공격력의 몇 배
+    const float HealBelow = 0.85f; // 살짝 다친 것은 두고 공격한다. 혼자 출전해도 이길 수 있게
 
     // 순서는 근접형, 원거리형, 빠른 적, 단단한 적
     static readonly int[] EnemyHealth = { 150, 90, 70, 420 };
@@ -47,6 +48,7 @@ public partial class Unit : MonoBehaviour
     float range;
     float interval;
     bool shoots;
+    int coins; // 쓰러뜨리면 주는 코인
     NavMeshAgent agent;
     float nextAttack;
 
@@ -65,8 +67,8 @@ public partial class Unit : MonoBehaviour
     public void Setup(FairyData fairy)
     {
         Role = fairy.role;
-        Health = maxHealth = fairy.health;
-        attack = fairy.attack;
+        Health = maxHealth = fairy.Health;
+        attack = fairy.Attack;
         name = fairy.name;
         Skill = Skills.Find(fairy.skill);
         range = RoleRange[(int)Role];
@@ -90,6 +92,7 @@ public partial class Unit : MonoBehaviour
         range = EnemyRange[i];
         interval = EnemyInterval[i];
         shoots = kind == EnemyKind.Ranged;
+        coins = Economy.Kill(kind, power);
         agent.speed = EnemySpeed[i];
         transform.localScale = Vector3.one * EnemySize[i];
         Skills.PaintBody(body, EnemyColor[i]);
@@ -97,7 +100,7 @@ public partial class Unit : MonoBehaviour
 
     void Update()
     {
-        var target = (IsHealer ? MostWounded() : null) ?? (isFairy ? null : Taunter) ?? Nearest();
+        var target = (IsHealer ? MostWounded(HealBelow) : null) ?? (isFairy ? null : Taunter) ?? Nearest();
         if (target == null)
         {
             agent.stoppingDistance = 0.1f;
@@ -130,7 +133,7 @@ public partial class Unit : MonoBehaviour
 
     Unit Nearest() => Alive(!isFairy).OrderBy(Distance).FirstOrDefault();
 
-    Unit MostWounded() => Alive(true).Where(u => u.Health < u.maxHealth).OrderBy(u => (float)u.Health / u.maxHealth).FirstOrDefault();
+    Unit MostWounded(float below) => Alive(true).Where(u => u.Health < u.maxHealth * below).OrderBy(u => (float)u.Health / u.maxHealth).FirstOrDefault();
 
     float Distance(Unit other) => Vector3.Distance(transform.position, other.transform.position);
 
@@ -236,6 +239,7 @@ public partial class Unit : MonoBehaviour
 
     void Fall()
     {
+        if (!isFairy) Battle.Earn(coins);
         StopAllCoroutines();
         enabled = false; // 살아 있는 목록에서 빠져서 더는 표적이 되지 않는다
         agent.enabled = false;

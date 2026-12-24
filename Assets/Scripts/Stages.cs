@@ -29,5 +29,5 @@ public static class Stages
         waves[stage - 1][wave - 1].Select(letter => (EnemyKind)"MRFT".IndexOf(letter)).ToArray();
 
     // 스테이지가 오를수록 적의 체력과 공격력이 커진다 (임시 값)
-    public static float Power(int stage) => 1f + 0.08f * (stage - 1);
+    public static float Power(int stage) => 0.6f + 0.1f * (stage - 1);
 }

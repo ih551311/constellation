@@ -153,15 +153,21 @@ public static class BattleSceneBuilder
         battle.retreat = Ui.PushButton("Retreat", canvas, new Vector2(815f, 470f), "후퇴");
         ((RectTransform)battle.retreat.transform).sizeDelta = new Vector2(230f, 72f);
 
+        var coins = Ui.Drawing("Coins", canvas, "Strip", new Vector2(575f, 470f), new Vector2(200f, 62f), Color.white);
+        Ui.Drawing("Picture", coins, "Coin", new Vector2(-62f, 0f), new Vector2(44f, 44f), Color.white);
+        battle.coinCount = Ui.Write(coins, "", new Vector2(22f, 0f), new Vector2(120f, 44f), 30, Ui.Ink);
+
         var page = Ui.Drawing("Result", canvas, "Page", Vector2.zero, new Vector2(860f, 1000f), Color.white);
         page.localRotation = Quaternion.Euler(0f, 0f, 0.8f);
         battle.result = page.gameObject;
         battle.resultTitle = Line(page, "", 300f, 60, Ui.StampRed);
         battle.resultReached = Line(page, "", 210f, 36, Ui.Ink);
-        Line(page, "돌아온 요정", 95f, 30, Ui.FadedInk);
-        battle.resultKept = Line(page, "", 30f, 38, Ui.Ink);
-        Line(page, "사라진 요정", -95f, 30, Ui.FadedInk);
-        battle.resultLost = Line(page, "", -160f, 38, Ui.Ink);
+        Ui.Drawing("Picture", page, "Coin", new Vector2(-75f, 125f), new Vector2(56f, 56f), Color.white);
+        battle.resultCoins = Ui.Write(page, "", new Vector2(35f, 125f), new Vector2(200f, 60f), 46, Ui.Ink);
+        Line(page, "돌아온 요정", 40f, 30, Ui.FadedInk);
+        battle.resultKept = Line(page, "", -20f, 38, Ui.Ink);
+        Line(page, "사라진 요정", -120f, 30, Ui.FadedInk);
+        battle.resultLost = Line(page, "", -180f, 38, Ui.Ink);
         battle.lobby = Ui.PushButton("Lobby", page, new Vector2(-175f, -345f), "로비로", 320f);
         battle.again = Ui.PushButton("Again", page, new Vector2(175f, -345f), "다시 출전", 320f);
         page.gameObject.SetActive(false);

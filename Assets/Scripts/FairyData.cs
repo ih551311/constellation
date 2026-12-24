@@ -13,6 +13,12 @@ public class FairyData
     public int attack;
     public string skill;
     public StarPhoto constellation;
+    public int healthLevel; // 강화 단계
+    public int attackLevel;
+
+    // 강화까지 더한 수치. health와 attack은 태어날 때의 수치 그대로 둔다
+    public int Health => UnityEngine.Mathf.RoundToInt(health * (1f + Economy.LevelBonus * healthLevel));
+    public int Attack => UnityEngine.Mathf.RoundToInt(attack * (1f + Economy.LevelBonus * attackLevel));
 
     // 임시 값: 등급 확률과 배수. 확률은 사용자와 정했고 숫자 맞추기는 21번에서 한다
     static readonly int[] GradePercent = { 40, 30, 18, 9, 3 };

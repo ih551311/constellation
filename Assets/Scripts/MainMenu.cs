@@ -1,19 +1,18 @@
-using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using static Ui;
 
-// 제목 화면, 로비, 출전 편성. 무언가 바뀔 때마다 지금 화면을 처음부터 다시 그린다.
+// 제목 화면과 로비, 로비에서 여는 화면들. 무언가 바뀔 때마다 지금 화면을 처음부터 다시 그린다.
 public partial class MainMenu : MonoBehaviour
 {
-    public enum Page { Title, Lobby, Squad }
+    public enum Page { Title, Lobby, Squad, Fairies, Shop }
 
     static Page current = Page.Title;
 
     SaveData save;
     Transform canvas;
     Transform screen;
+    bool freeFilm; // 방금 무료 필름을 받았는지
 
     // 다른 씬에서 원하는 화면으로 돌아온다
     public static void Open(Page page)
@@ -46,7 +45,10 @@ public partial class MainMenu : MonoBehaviour
             case Page.Title: DrawTitle(); break;
             case Page.Lobby: DrawLobby(); break;
             case Page.Squad: DrawSquad(); break;
+            case Page.Fairies: DrawFairies(); break;
+            case Page.Shop: DrawShop(); break;
         }
+        if (current != Page.Title && current != Page.Squad) DrawCurrencies();
     }
 
     void DrawTitle()
@@ -77,18 +79,28 @@ public partial class MainMenu : MonoBehaviour
 
     void DrawLobby()
     {
+        if (Economy.GiveFreeFilm(save)) freeFilm = true;
+        if (freeFilm) Write(screen, "별똥별이 필름 한 통을 두고 갔어요", new Vector2(0f, -455f), new Vector2(1000f, 60f), 34, Cream);
+
         Vector2 photo = new Vector2(-640f, 20f), list = new Vector2(-330f, 235f), shop = new Vector2(-330f, -245f);
         Vector2 deploy = new Vector2(120f, 0f), trophy = new Vector2(610f, 215f), gear = new Vector2(560f, -250f);
         foreach (var (a, b) in new[] { (photo, list), (photo, shop), (list, deploy), (shop, deploy), (deploy, trophy), (deploy, gear), (trophy, gear) })
             Line(screen, a, b, 3f, new Color(StarGold.r, StarGold.g, StarGold.b, 0.6f));
 
         Medal(deploy, 460f, "Deploy", "출전", () => Show(Page.Squad), true);
-        Medal(photo, 300f, "Camera", "별 찍기", () => SceneManager.LoadScene("Space"), true);
-        Medal(list, 300f, "Book", "요정 목록", () => { }, false);
-        Medal(shop, 300f, "Shop", "상점", () => { }, false);
+        Medal(photo, 300f, "Camera", "별 찍기", TakePhoto, true);
+        Medal(list, 300f, "Book", "요정 목록", () => Show(Page.Fairies), true);
+        Medal(shop, 300f, "Shop", "상점", () => Show(Page.Shop), true);
         Medal(trophy, 260f, "Trophy", "업적", () => { }, false);
         Medal(gear, 260f, "Gear", "설정", () => { }, false);
         Tag(screen, new Vector2(-805f, 470f), "제목으로", () => Show(Page.Title), true, 230f, 72f, 28);
+    }
+
+    // 찍어 둔 사진이 있으면 이어서 하고, 필름이 없으면 사러 간다
+    void TakePhoto()
+    {
+        if (save.films > 0 || StarPhoto.Load() != null) SceneManager.LoadScene("Space");
+        else Show(Page.Shop);
     }
 
     void Medal(Vector2 place, float size, string icon, string text, System.Action onClick, bool usable)
@@ -103,22 +115,5 @@ public partial class MainMenu : MonoBehaviour
         var ink = usable ? Ink : FadedInk;
         Drawing("Icon", medal, icon, new Vector2(0f, size * 0.09f), Vector2.one * (size * 0.4f), ink);
         Write(medal, text, new Vector2(0f, -size * 0.17f), new Vector2(size * 0.7f, size * 0.2f), Mathf.RoundToInt(size * 0.105f), ink);
-    }
-
-    // 요정 카드를 한 쪽에 네 장씩 보여주고, 넘치면 넘겨 본다
-    void DrawFairyCards(Transform sheet, List<FairyData> fairies, float y, ref int firstShown, System.Func<FairyData, bool> marked, System.Action<FairyData> onClick)
-    {
-        const int PerPage = 4;
-        firstShown = Mathf.Clamp(firstShown, 0, Mathf.Max(0, (fairies.Count - 1) / PerPage * PerPage));
-        int first = firstShown, count = Mathf.Min(PerPage, fairies.Count - first);
-        for (int i = 0; i < count; i++)
-        {
-            var fairy = fairies[first + i];
-            FairyCard.Draw(sheet, fairy, new Vector2((i - (count - 1) / 2f) * 345f, y), marked(fairy), () => onClick(fairy));
-        }
-        if (fairies.Count <= PerPage) return;
-        Tag(sheet, new Vector2(-150f, y - 265f), "이전", () => Turn(-PerPage), first > 0, 200f, 66f, 28);
-        Tag(sheet, new Vector2(150f, y - 265f), "다음", () => Turn(PerPage), first + PerPage < fairies.Count, 200f, 66f, 28);
-        Write(sheet, $"{first / PerPage + 1} / {(fairies.Count - 1) / PerPage + 1}", new Vector2(0f, y - 265f), new Vector2(100f, 50f), 28, Ink);
     }
 }

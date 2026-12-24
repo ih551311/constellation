@@ -22,6 +22,7 @@ public class Battle : MonoBehaviour
     public Unit fairyPrefab;
     public Unit enemyPrefab;
     public Text progress;
+    public Text coinCount;
     public Button retreat;
     public SkillDeck deck;
     public GameObject result;
@@ -29,8 +30,11 @@ public class Battle : MonoBehaviour
     public Text resultReached;
     public Text resultKept;
     public Text resultLost;
+    public Text resultCoins;
     public Button again;
     public Button lobby;
+
+    static int earned; // 이번 출전에서 번 코인
 
     SaveData save;
     int stage;
@@ -41,6 +45,7 @@ public class Battle : MonoBehaviour
     void Start()
     {
         save = SaveData.Load();
+        earned = 0;
         foreach (var sameRole in Team().GroupBy(f => f.role))
         {
             var fairies = sameRole.ToList();
@@ -96,12 +101,14 @@ public class Battle : MonoBehaviour
                 {
                     retreat.interactable = false;
                     yield return new WaitForSeconds(1.2f); // 마지막 요정이 쓰러지는 것을 보여준다
+                    earned = 0; // 지면 코인도 잃는다
                     Finish("모두 쓰러졌어요", team);
                     yield break;
                 }
                 foreach (var unit in Unit.Alive(true)) unit.HealRatio(WaveHeal);
             }
 
+            Earn(Economy.StageClear(stage));
             foreach (var unit in team.Where(u => !u.enabled))
                 unit.Revive(formation[unit] + Vector3.right * front, ReviveHealth);
         }
@@ -124,9 +131,13 @@ public class Battle : MonoBehaviour
         Time.timeScale = 0f;
         var lost = lostUnits.Select(u => fairyOf[u]).ToList();
         var kept = team.Select(u => fairyOf[u]).Except(lost);
-        if (save.fairies.RemoveAll(lost.Contains) > 0) save.Save();
+        save.fairies.RemoveAll(lost.Contains);
+        save.coins += earned;
+        save.Save();
 
         progress.transform.parent.gameObject.SetActive(false);
+        coinCount.transform.parent.gameObject.SetActive(false);
+        resultCoins.text = earned.ToString("N0");
         retreat.gameObject.SetActive(false);
         deck.gameObject.SetActive(false);
         resultTitle.text = title;
@@ -135,6 +146,8 @@ public class Battle : MonoBehaviour
         resultLost.text = Names(lost);
         result.SetActive(true);
     }
+
+    public static void Earn(int coins) => earned += coins;
 
     static string Names(IEnumerable<FairyData> fairies)
     {
@@ -166,6 +179,7 @@ public class Battle : MonoBehaviour
 
     void Update()
     {
+        coinCount.text = earned.ToString("N0");
         if (Mouse.current == null || result.activeSelf) return;
         Vector2 cursor = Mouse.current.position.ReadValue();
         float reach = HoverPixels * Screen.height / 1080f;

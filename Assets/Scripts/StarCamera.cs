@@ -36,6 +36,9 @@ public class StarCamera : MonoBehaviour
 
     void Shoot()
     {
+        var save = SaveData.Load();
+        if (save.films <= 0) return;
+
         var cam = look.GetComponent<Camera>();
         var shot = new StarPhoto { seed = Random.Range(int.MinValue, int.MaxValue) };
         foreach (var star in sky.Positions)
@@ -49,6 +52,8 @@ public class StarCamera : MonoBehaviour
         }
 
         shot.Save();
+        save.films--;
+        save.Save();
         Show(shot);
     }
 

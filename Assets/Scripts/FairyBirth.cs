@@ -25,6 +25,7 @@ public class FairyBirth : MonoBehaviour
     SaveData save;
     FairyData fairy;
     Transform fairyBody;
+    RectTransform farewell;
 
     public void Open(StarPhoto source, GameObject body)
     {
@@ -140,11 +141,33 @@ public class FairyBirth : MonoBehaviour
 
     void Confirm()
     {
+        if (save.fairies.Count >= save.storage)
+        {
+            DrawFarewell(0, null);
+            return;
+        }
+
         fairy.name = fairyName.text.Trim();
         fairy.constellationName = constellationName.text.Trim();
         save.Add(fairy);
         save.Save();
         StarPhoto.Delete();
         MainMenu.Open(MainMenu.Page.Lobby);
+    }
+
+    // 보관할 자리가 없으면, 있던 요정 한 명을 떠나보내야 새 요정이 들어온다
+    void DrawFarewell(int first, FairyData leaving)
+    {
+        if (farewell != null) Destroy(farewell.gameObject);
+        farewell = Ui.Drawing("Farewell", transform, "Sheet", Vector2.zero, new Vector2(1500f, 900f), Color.white);
+        farewell.GetComponent<Image>().raycastTarget = true; // 뒤의 버튼이 눌리지 않게
+        Ui.Write(farewell, "요정이 머물 자리가 없어요. 누구를 떠나보낼까요?", new Vector2(0f, 345f), new Vector2(1300f, 70f), 42, Ui.Ink);
+        first = FairyCard.DrawRow(farewell, save.fairies, 75f, first, f => f == leaving, f => DrawFarewell(first, f), to => DrawFarewell(to, leaving));
+        Ui.Tag(farewell, new Vector2(-230f, -325f), "돌아가기", () => Destroy(farewell.gameObject));
+        Ui.Tag(farewell, new Vector2(230f, -325f), "떠나보내기", () =>
+        {
+            save.fairies.Remove(leaving);
+            Confirm();
+        }, leaving != null);
     }
 }
