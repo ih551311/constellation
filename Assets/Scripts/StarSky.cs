@@ -7,8 +7,8 @@ public class StarSky : MonoBehaviour
     // 임시 값: 별 개수와 크기는 기획서에서 [미정]
     [SerializeField] int starCount = 600;
     [SerializeField] float distance = 100f;
-    [SerializeField] float minSize = 0.6f;
-    [SerializeField] float maxSize = 2f;
+    [SerializeField] float minSize = 1.8f;
+    [SerializeField] float maxSize = 3.4f;
 
     public Vector3[] Positions { get; private set; }
 
@@ -21,7 +21,8 @@ public class StarSky : MonoBehaviour
             Positions[i] = Random.onUnitSphere * distance;
             stars[i].position = Positions[i];
             stars[i].startSize = Random.Range(minSize, maxSize);
-            stars[i].startColor = Color.Lerp(new Color(1f, 0.87f, 0.6f), Color.white, Random.value);
+            stars[i].rotation = Random.Range(-20f, 20f);
+            stars[i].startColor = Color.Lerp(new Color(1f, 0.82f, 0.45f), new Color(1f, 0.97f, 0.86f), Random.value);
             stars[i].startLifetime = stars[i].remainingLifetime = 1f;
         }
 

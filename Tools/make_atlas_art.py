@@ -146,5 +146,23 @@ for name, parts in WEAPONS.items():
     weapon(*parts).save(OUT / f"{name}.png")
 
 ink((120, 120), lambda d: d.polygon([(x * S, y * S) for x, y in star_points(60, 62, 52, 0.06, 0.5, 0.03)], fill=255), 0.3).save(OUT / "Stamp.png")
+
+
+def sky_star():
+    """밤하늘에서 찍는 별. 밝은 배경에서도 보이게 남색 테두리를 두른다."""
+    shape = star_points(64, 67, 50, 0.05, 0.5, 0.02)
+    def fill(grow):
+        im = Image.new("L", (128 * S, 128 * S), 0)
+        d = ImageDraw.Draw(im)
+        pts = [(x * S, y * S) for x, y in shape]
+        d.polygon(pts, fill=255)
+        d.line(pts + pts[:2], fill=255, width=grow * S, joint="curve")
+        return np.asarray(im.resize((128, 128), Image.LANCZOS), float) / 255
+    body, edge = fill(6), fill(18)
+    color = np.array([24, 28, 62.0]) * (1 - body[..., None]) + 255 * body[..., None]
+    return Image.fromarray(np.dstack([color, edge * 255]).astype(np.uint8))
+
+
 ink((560, 12), lambda d: stroke(d, [(6, 6), (554, 6)], 2.6, 255, 1.6)).save(OUT / "Underline.png")
 ink((190, 190), lambda d: stroke(d, [(95 + (80 + a * 0.12) * math.cos(a / 8), 95 + (76 + a * 0.12) * math.sin(a / 8)) for a in range(-8, 48)], 3.2, 255, 1.0)).save(OUT / "Ring.png")
+sky_star().save(OUT / "SkyStar.png")

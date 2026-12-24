@@ -53,13 +53,15 @@ public static partial class SpaceSceneBuilder
             main.maxParticles = 5000;
             var emission = particles.emission;
             emission.enabled = false;
-            go.GetComponent<ParticleSystemRenderer>().sharedMaterial = GraphicsSettings.currentRenderPipeline.defaultParticleMaterial;
+            go.GetComponent<ParticleSystemRenderer>().sharedMaterial = StarMaterial();
         }
 
         var starCamera = Object.FindFirstObjectByType<StarCamera>();
         if (starCamera == null) starCamera = BuildCameraUI(look, sky);
         if (starCamera.fairyPrefab == null) starCamera.fairyPrefab = FairyPrefabBuilder.GetOrBuild();
 
+        if (starCamera.sky == null) starCamera.sky = sky;
+        DressSky(look.GetComponent<Camera>());
         if (starCamera.birth == null) starCamera.birth = BuildBirthUI(starCamera.transform);
 
         if (Object.FindFirstObjectByType<Light>() == null)
@@ -75,6 +77,45 @@ public static partial class SpaceSceneBuilder
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         AddToBuild(ScenePath);
+    }
+
+    // 받아 둔 우주 에셋의 파란 하늘을 번지게 해서 배경으로 쓴다. 에셋이 없으면 남색 배경 그대로 둔다
+    static void DressSky(Camera cam)
+    {
+        const string path = "Assets/Materials/SpaceSky.mat";
+        var sky = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (sky == null)
+        {
+            var source = AssetDatabase.LoadAssetAtPath<Material>("Assets/DeepSpaceSkyboxPack/DiverseSpace/Material/DiverseSpaceMaterial.mat");
+            if (source == null) return;
+            sky = new Material(Shader.Find("Constellation/Watercolor Sky"));
+            foreach (string face in new[] { "_FrontTex", "_BackTex", "_LeftTex", "_RightTex", "_UpTex", "_DownTex" })
+            {
+                var texture = source.GetTexture(face);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(texture));
+                importer.mipmapEnabled = true; // 번지게 하는 데 필요하다
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.maxTextureSize = 1024;
+                importer.SaveAndReimport();
+                sky.SetTexture(face, texture);
+            }
+            AssetDatabase.CreateAsset(sky, path);
+        }
+        RenderSettings.skybox = sky;
+        RenderSettings.ambientMode = AmbientMode.Flat; // 하늘 색이 요정에 물들지 않게
+        RenderSettings.ambientLight = new Color(0.4f, 0.42f, 0.5f);
+        cam.clearFlags = CameraClearFlags.Skybox;
+    }
+
+    static Material StarMaterial()
+    {
+        const string path = "Assets/Materials/SkyStar.mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material != null) return material;
+        material = new Material(GraphicsSettings.currentRenderPipeline.defaultParticleMaterial);
+        material.SetTexture("_BaseMap", Art("SkyStar").texture);
+        AssetDatabase.CreateAsset(material, path);
+        return material;
     }
 
     public static void AddEventSystem()
@@ -130,7 +171,7 @@ public static partial class SpaceSceneBuilder
 
         var editor = root.GetComponent<ConstellationEditor>();
         editor.photo = Box("Photo", root.transform, Vector2.zero, FrameSize, Night);
-        editor.starSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+        editor.starSprite = Art("SkyStar");
 
         editor.undo = PushButton("Undo", root.transform, new Vector2(755f, -205f), "되돌리기");
         editor.finish = PushButton("Finish", root.transform, new Vector2(755f, -305f), "별자리 완성");

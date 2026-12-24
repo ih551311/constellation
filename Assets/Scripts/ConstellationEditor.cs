@@ -39,7 +39,7 @@ public class ConstellationEditor : MonoBehaviour
         {
             var image = NewImage("Star");
             image.sprite = starSprite;
-            image.rectTransform.sizeDelta = new Vector2(16f, 16f);
+            image.rectTransform.sizeDelta = new Vector2(28f, 28f);
             image.rectTransform.anchoredPosition = ToPhoto(star);
             stars.Add(image);
         }
