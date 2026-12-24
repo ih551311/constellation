@@ -8,6 +8,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using static Ui;
 
 // 우주 씬을 만든다. 이미 있으면 열어서 빠진 것만 채운다.
 public static partial class SpaceSceneBuilder
@@ -16,8 +17,6 @@ public static partial class SpaceSceneBuilder
 
     // 임시 모양: UI는 5단계에서 별자리 도감 스타일로 바꾼다
     static readonly Vector2 FrameSize = new Vector2(1100f, 700f);
-    static readonly Color Cream = new Color(1f, 0.96f, 0.84f);
-    static readonly Color Night = new Color(0.04f, 0.06f, 0.15f);
 
     [MenuItem("별자리/우주 씬 만들기")]
     static void Build()
@@ -27,6 +26,7 @@ public static partial class SpaceSceneBuilder
             Debug.LogError("열려 있는 씬에 저장하지 않은 변경이 있어서 멈췄습니다. 저장한 뒤 다시 실행해 주세요.");
             return;
         }
+        AtlasKitBuilder.Refresh();
 
         var scene = File.Exists(ScenePath)
             ? EditorSceneManager.OpenScene(ScenePath)
@@ -61,7 +61,7 @@ public static partial class SpaceSceneBuilder
         if (starCamera.fairyPrefab == null) starCamera.fairyPrefab = FairyPrefabBuilder.GetOrBuild();
 
         if (starCamera.sky == null) starCamera.sky = sky;
-        DressSky(look.GetComponent<Camera>());
+        DressSky(look.GetComponent<Camera>(), "SpaceSky", "");
         if (starCamera.birthSky == null) starCamera.birthSky = SkyMaterial("BirthSky", "_stars");
         if (starCamera.birth == null) starCamera.birth = BuildBirthUI(starCamera.transform);
 
@@ -80,9 +80,9 @@ public static partial class SpaceSceneBuilder
         AddToBuild(ScenePath);
     }
 
-    static void DressSky(Camera cam)
+    public static void DressSky(Camera cam, string name, string suffix)
     {
-        var sky = SkyMaterial("SpaceSky", "");
+        var sky = SkyMaterial(name, suffix);
         if (sky == null) return;
         RenderSettings.skybox = sky;
         RenderSettings.ambientMode = AmbientMode.Flat; // 하늘 색이 요정에 물들지 않게
@@ -156,15 +156,14 @@ public static partial class SpaceSceneBuilder
         Box("Left", frame, new Vector2(-FrameSize.x / 2f, 0f), new Vector2(4f, FrameSize.y), Cream);
         Box("Right", frame, new Vector2(FrameSize.x / 2f, 0f), new Vector2(4f, FrameSize.y), Cream);
 
-        var shutter = Box("Shutter", canvas.transform, new Vector2(0f, -445f), new Vector2(380f, 84f), Color.white);
-        shutter.GetComponent<Image>().sprite = Art("Tag");
-        Label(shutter, "촬영 (필름 1개 사용)", 32, Ink);
+        var shutter = PaperTag("Shutter", canvas.transform, new Vector2(0f, -445f), "촬영 (필름 1개 사용)");
 
         var starCamera = canvas.GetComponent<StarCamera>();
         starCamera.look = look;
         starCamera.sky = sky;
         starCamera.frame = frame;
         starCamera.shutter = shutter.gameObject;
+        starCamera.leave = PushButton("Leave", canvas.transform, new Vector2(-790f, 470f), "로비로 (Esc)", 260f, 72f, 28);
         starCamera.editor = editor;
         return starCamera;
     }
@@ -182,58 +181,10 @@ public static partial class SpaceSceneBuilder
         editor.finish = PushButton("Finish", root.transform, new Vector2(755f, -305f), "별자리 완성");
 
         var help = Box("Help", root.transform, new Vector2(0f, -400f), new Vector2(1100f, 60f), Night);
-        Label(help, "별을 클릭하거나 끌어서 이어요. 선을 오른쪽 클릭하면 지워져요.", 28, Cream);
+        Write(help, "별을 클릭하거나 끌어서 이어요. 선을 오른쪽 클릭하면 지워져요.", Vector2.zero, help.sizeDelta, 28, Cream);
 
         root.SetActive(false);
         return editor;
     }
 
-    public static Button PushButton(string name, Transform parent, Vector2 position, string text)
-    {
-        return PaperTag(name, parent, position, text).gameObject.AddComponent<Button>();
-    }
-
-    public static RectTransform PaperTag(string name, Transform parent, Vector2 position, string text)
-    {
-        var box = Box(name, parent, position, new Vector2(380f, 84f), Color.white);
-        box.GetComponent<Image>().sprite = Art("Tag");
-        Label(box, text, 34, Ink);
-        return box;
-    }
-
-    public static GameObject NewCanvas(string name)
-    {
-        var canvas = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-        var scaler = canvas.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 1f;
-        return canvas;
-    }
-
-    static Text Label(RectTransform box, string text, int size, Color color)
-    {
-        var label = new GameObject("Label", typeof(Text)).GetComponent<Text>();
-        label.rectTransform.SetParent(box, false);
-        label.rectTransform.sizeDelta = box.sizeDelta - new Vector2(40f, 40f);
-        label.verticalOverflow = VerticalWrapMode.Overflow;
-        label.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/GangwonEduAll-Bold.ttf");
-        label.fontSize = size;
-        label.alignment = TextAnchor.MiddleCenter;
-        label.color = color;
-        label.raycastTarget = false;
-        label.text = text;
-        return label;
-    }
-
-    static RectTransform Box(string name, Transform parent, Vector2 position, Vector2 size, Color color)
-    {
-        var image = new GameObject(name, typeof(Image)).GetComponent<Image>();
-        image.color = color;
-        image.rectTransform.SetParent(parent, false);
-        image.rectTransform.anchoredPosition = position;
-        image.rectTransform.sizeDelta = size;
-        return image.rectTransform;
-    }
 }

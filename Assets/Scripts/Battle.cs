@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // 묶음 하나를 진행한다. 대형을 갖춰 걸어가고, 적 무리를 만나 싸우기를 되풀이한다.
@@ -18,6 +17,8 @@ public class Battle : MonoBehaviour
     const float ReviveHealth = 0.3f; // 다시 일어날 때의 체력 비율 (임시 값)
     const float HoverPixels = 70f;  // 1080p 기준
 
+    public static int[] squad; // 출전 편성에서 고른 요정의 번호
+
     public Unit fairyPrefab;
     public Unit enemyPrefab;
     public Text progress;
@@ -29,6 +30,7 @@ public class Battle : MonoBehaviour
     public Text resultKept;
     public Text resultLost;
     public Button again;
+    public Button lobby;
 
     SaveData save;
     int stage;
@@ -39,7 +41,7 @@ public class Battle : MonoBehaviour
     void Start()
     {
         save = SaveData.Load();
-        foreach (var sameRole in TemporaryTeam().GroupBy(f => f.role))
+        foreach (var sameRole in Team().GroupBy(f => f.role))
         {
             var fairies = sameRole.ToList();
             for (int i = 0; i < fairies.Count; i++)
@@ -54,12 +56,15 @@ public class Battle : MonoBehaviour
             }
         }
         retreat.onClick.AddListener(Retreat);
-        again.onClick.AddListener(Restart);
+        again.onClick.AddListener(() => MainMenu.Open(MainMenu.Page.Squad));
+        lobby.onClick.AddListener(() => MainMenu.Open(MainMenu.Page.Lobby));
         StartCoroutine(Advance());
     }
 
-    // 출전 편성(11번)이 생기기 전까지: 역할마다 마지막에 만든 요정이 나가고, 없는 역할은 시험용 요정이 채운다
-    IEnumerable<FairyData> TemporaryTeam()
+    IEnumerable<FairyData> Team() => squad != null ? squad.Select(i => save.fairies[i]) : TestTeam();
+
+    // 유니티에서 전투 씬만 바로 재생했을 때: 역할마다 마지막에 만든 요정이 나가고, 없는 역할은 시험용 요정이 채운다
+    IEnumerable<FairyData> TestTeam()
     {
         foreach (Role role in Enum.GetValues(typeof(Role)))
         {
@@ -135,12 +140,6 @@ public class Battle : MonoBehaviour
     {
         string names = string.Join(", ", fairies.Select(f => f.name));
         return names == "" ? "없어요" : names;
-    }
-
-    static void Restart()
-    {
-        Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
     // 다음 자리로 걸어가며 대형을 다시 갖춘다

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 // 왼쪽 클릭으로 촬영 버튼을 눌러 틀 안에 들어온 별을 사진으로 찍고, 별자리가 완성되면 요정을 보여준다.
 public class StarCamera : MonoBehaviour
@@ -8,6 +9,7 @@ public class StarCamera : MonoBehaviour
     public SkyLook look;
     public RectTransform frame;
     public GameObject shutter;
+    public Button leave;
     public ConstellationEditor editor;
     public GameObject fairyPrefab;
     public FairyBirth birth;
@@ -15,6 +17,7 @@ public class StarCamera : MonoBehaviour
 
     void Start()
     {
+        leave.onClick.AddListener(Leave);
         var saved = StarPhoto.Load();
         if (saved != null) Show(saved);
     }
@@ -24,7 +27,12 @@ public class StarCamera : MonoBehaviour
         // 둘러보는 동안에는 커서가 숨겨져 있어서, 어디를 클릭해도 촬영 버튼을 누른 것으로 본다
         if (look.enabled && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             Shoot();
+
+        if (leave.gameObject.activeSelf && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Leave();
     }
+
+    // 찍은 사진과 이은 선은 저장되어 있어서, 언제 나가도 이어서 할 수 있다
+    static void Leave() => MainMenu.Open(MainMenu.Page.Lobby);
 
     void Shoot()
     {
@@ -56,6 +64,7 @@ public class StarCamera : MonoBehaviour
     {
         editor.gameObject.SetActive(false);
         frame.gameObject.SetActive(false);
+        leave.gameObject.SetActive(false);
 
         sky.gameObject.SetActive(false); // 내 별자리만 돋보이게
 

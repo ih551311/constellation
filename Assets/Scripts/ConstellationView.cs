@@ -22,20 +22,10 @@ public class ConstellationView : MonoBehaviour
     public void Draw(StarPhoto source)
     {
         photo = source;
-        IEnumerable<int> shown = photo.LinkedStars();
-        if (!shown.Any()) shown = Enumerable.Range(0, photo.stars.Count); // 별이 하나뿐인 사진
-        if (!shown.Any()) return;
-
-        var points = shown.Select(i => photo.stars[i]).ToList();
-        var min = new Vector2(points.Min(p => p.x), points.Min(p => p.y));
-        var max = new Vector2(points.Max(p => p.x), points.Max(p => p.y));
-        float longSide = Mathf.Max(max.x - min.x, max.y - min.y);
-        float scale = longSide > 0f ? size / longSide : 1f;
-
-        foreach (int star in shown)
+        foreach (var place in photo.Fit(Vector2.one * size))
         {
-            stars[star] = Instantiate(starPrefab, transform).transform;
-            stars[star].localPosition = (photo.stars[star] - (min + max) / 2f) * scale;
+            stars[place.Key] = Instantiate(starPrefab, transform).transform;
+            stars[place.Key].localPosition = place.Value;
         }
 
         foreach (var link in photo.lines)

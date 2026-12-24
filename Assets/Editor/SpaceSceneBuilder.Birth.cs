@@ -2,14 +2,11 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
+using static Ui;
 
 // 요정 탄생 화면(도감 한 쪽)을 만든다.
 public static partial class SpaceSceneBuilder
 {
-    public static readonly Color Ink = new Color(0.29f, 0.18f, 0.09f);
-    public static readonly Color FadedInk = new Color(0.29f, 0.18f, 0.09f, 0.5f);
-    public static readonly Color StampRed = new Color(0.66f, 0.25f, 0.18f);
-
     static FairyBirth BuildBirthUI(Transform canvas)
     {
         var root = new GameObject("Fairy Birth", typeof(RectTransform), typeof(FairyBirth));
@@ -86,38 +83,4 @@ public static partial class SpaceSceneBuilder
         return field;
     }
 
-    public static Text Write(Transform parent, string text, Vector2 position, Vector2 area, int size, Color color)
-    {
-        var box = new GameObject("Text", typeof(RectTransform)).GetComponent<RectTransform>();
-        box.sizeDelta = area + new Vector2(40f, 40f); // Label이 안쪽 여백으로 40을 뺀다
-        var label = Label(box, text, size, color);
-        label.rectTransform.SetParent(parent, false);
-        label.rectTransform.anchoredPosition = position;
-        Object.DestroyImmediate(box.gameObject);
-        return label;
-    }
-
-    public static RectTransform Drawing(string name, Transform parent, string art, Vector2 position, Vector2 size, Color color)
-    {
-        var box = Box(name, parent, position, size, color);
-        var image = box.GetComponent<Image>();
-        image.sprite = Art(art);
-        image.raycastTarget = false;
-        return box;
-    }
-
-    public static Sprite Art(string name)
-    {
-        string path = $"Assets/Art/Atlas/{name}.png";
-        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-        if (importer.textureType != TextureImporterType.Sprite)
-        {
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Single;
-            importer.mipmapEnabled = false;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.SaveAndReimport();
-        }
-        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
-    }
 }

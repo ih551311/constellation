@@ -52,6 +52,19 @@ public class StarPhoto
         return reached.Count == LinkedStars().Count;
     }
 
+    // 이은 별만 골라, 가운데를 맞추고 정한 넓이 안에 들어오는 자리를 돌려준다
+    public Dictionary<int, Vector2> Fit(Vector2 area)
+    {
+        IEnumerable<int> shown = LinkedStars();
+        if (!shown.Any()) shown = Enumerable.Range(0, stars.Count); // 별이 하나뿐인 사진
+        if (!shown.Any()) return new Dictionary<int, Vector2>();
+
+        var min = new Vector2(shown.Min(i => stars[i].x), shown.Min(i => stars[i].y));
+        var max = new Vector2(shown.Max(i => stars[i].x), shown.Max(i => stars[i].y));
+        float scale = Mathf.Min(area.x / Mathf.Max(max.x - min.x, 0.01f), area.y / Mathf.Max(max.y - min.y, 0.01f));
+        return shown.ToDictionary(i => i, i => (stars[i] - (min + max) / 2f) * scale);
+    }
+
     // 같은 두 별을 이미 이었으면 아무것도 하지 않는다
     public void Link(int a, int b)
     {

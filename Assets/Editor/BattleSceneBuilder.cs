@@ -23,6 +23,7 @@ public static class BattleSceneBuilder
             Debug.LogError("열려 있는 씬에 저장하지 않은 변경이 있어서 멈췄습니다. 저장한 뒤 다시 실행해 주세요.");
             return;
         }
+        AtlasKitBuilder.Refresh();
 
         var scene = File.Exists(ScenePath)
             ? EditorSceneManager.OpenScene(ScenePath)
@@ -147,21 +148,22 @@ public static class BattleSceneBuilder
 
     static void BuildUI(Battle battle)
     {
-        var canvas = SpaceSceneBuilder.NewCanvas("Battle UI").transform;
-        battle.progress = SpaceSceneBuilder.PaperTag("Progress", canvas, new Vector2(-740f, 470f), "").GetComponentInChildren<Text>();
-        battle.retreat = SpaceSceneBuilder.PushButton("Retreat", canvas, new Vector2(815f, 470f), "후퇴");
+        var canvas = Ui.NewCanvas("Battle UI").transform;
+        battle.progress = Ui.PaperTag("Progress", canvas, new Vector2(-740f, 470f), "").GetComponentInChildren<Text>();
+        battle.retreat = Ui.PushButton("Retreat", canvas, new Vector2(815f, 470f), "후퇴");
         ((RectTransform)battle.retreat.transform).sizeDelta = new Vector2(230f, 72f);
 
-        var page = SpaceSceneBuilder.Drawing("Result", canvas, "Page", Vector2.zero, new Vector2(860f, 1000f), Color.white);
+        var page = Ui.Drawing("Result", canvas, "Page", Vector2.zero, new Vector2(860f, 1000f), Color.white);
         page.localRotation = Quaternion.Euler(0f, 0f, 0.8f);
         battle.result = page.gameObject;
-        battle.resultTitle = Line(page, "", 300f, 60, SpaceSceneBuilder.StampRed);
-        battle.resultReached = Line(page, "", 210f, 36, SpaceSceneBuilder.Ink);
-        Line(page, "돌아온 요정", 95f, 30, SpaceSceneBuilder.FadedInk);
-        battle.resultKept = Line(page, "", 30f, 38, SpaceSceneBuilder.Ink);
-        Line(page, "사라진 요정", -95f, 30, SpaceSceneBuilder.FadedInk);
-        battle.resultLost = Line(page, "", -160f, 38, SpaceSceneBuilder.Ink);
-        battle.again = SpaceSceneBuilder.PushButton("Again", page, new Vector2(0f, -340f), "다시 출전");
+        battle.resultTitle = Line(page, "", 300f, 60, Ui.StampRed);
+        battle.resultReached = Line(page, "", 210f, 36, Ui.Ink);
+        Line(page, "돌아온 요정", 95f, 30, Ui.FadedInk);
+        battle.resultKept = Line(page, "", 30f, 38, Ui.Ink);
+        Line(page, "사라진 요정", -95f, 30, Ui.FadedInk);
+        battle.resultLost = Line(page, "", -160f, 38, Ui.Ink);
+        battle.lobby = Ui.PushButton("Lobby", page, new Vector2(-175f, -345f), "로비로", 320f);
+        battle.again = Ui.PushButton("Again", page, new Vector2(175f, -345f), "다시 출전", 320f);
         page.gameObject.SetActive(false);
     }
 
@@ -172,15 +174,15 @@ public static class BattleSceneBuilder
         root.transform.SetSiblingIndex(0); // 결과 화면보다 뒤에
         var deck = root.GetComponent<SkillDeck>();
 
-        var strip = SpaceSceneBuilder.Drawing("Cost", root.transform, "Strip", new Vector2(-620f, -478f), new Vector2(620f, 76f), Color.white);
-        deck.costNumber = SpaceSceneBuilder.Write(strip, "", new Vector2(-262f, 0f), new Vector2(70f, 60f), 44, SpaceSceneBuilder.StampRed);
+        var strip = Ui.Drawing("Cost", root.transform, "Strip", new Vector2(-620f, -478f), new Vector2(620f, 76f), Color.white);
+        deck.costNumber = Ui.Write(strip, "", new Vector2(-262f, 0f), new Vector2(70f, 60f), 44, Ui.StampRed);
         deck.costStars = new Image[10];
         for (int i = 0; i < 10; i++)
         {
             var place = new Vector2(-202f + 49f * i, 0f);
-            var empty = new Color(SpaceSceneBuilder.Ink.r, SpaceSceneBuilder.Ink.g, SpaceSceneBuilder.Ink.b, 0.16f);
-            SpaceSceneBuilder.Drawing("Empty", strip, "Stamp", place, new Vector2(42f, 42f), empty);
-            deck.costStars[i] = SpaceSceneBuilder.Drawing("Star", strip, "Stamp", place, new Vector2(42f, 42f), SpaceSceneBuilder.StampRed).GetComponent<Image>();
+            var empty = new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.16f);
+            Ui.Drawing("Empty", strip, "Stamp", place, new Vector2(42f, 42f), empty);
+            deck.costStars[i] = Ui.Drawing("Star", strip, "Stamp", place, new Vector2(42f, 42f), Ui.StampRed).GetComponent<Image>();
             deck.costStars[i].type = Image.Type.Filled;
             deck.costStars[i].fillMethod = Image.FillMethod.Vertical;
         }
@@ -188,20 +190,20 @@ public static class BattleSceneBuilder
         deck.cards = new SkillDeck.Card[3];
         for (int i = 0; i < 3; i++)
         {
-            var paper = SpaceSceneBuilder.Drawing("Card " + (i + 1), root.transform, "Card", new Vector2(405f + 215f * i, -385f), new Vector2(200f, 270f), Color.white);
+            var paper = Ui.Drawing("Card " + (i + 1), root.transform, "Card", new Vector2(405f + 215f * i, -385f), new Vector2(200f, 270f), Color.white);
             paper.localRotation = Quaternion.Euler(0f, 0f, new[] { 1.5f, -0.6f, -2f }[i]);
             paper.GetComponent<Image>().raycastTarget = true;
             var card = deck.cards[i] = new SkillDeck.Card();
             card.button = paper.gameObject.AddComponent<Button>();
             card.button.transition = Selectable.Transition.None; // 흐리게 하는 것은 SkillDeck이 한다
             card.look = paper.gameObject.AddComponent<CanvasGroup>();
-            card.blot = SpaceSceneBuilder.Drawing("Blot", paper, "Blot", new Vector2(0f, 28f), new Vector2(150f, 150f), Color.white).GetComponent<Image>();
-            card.drawing = SpaceSceneBuilder.Drawing("Drawing", paper, "Whirl", new Vector2(0f, 28f), new Vector2(136f, 136f), SpaceSceneBuilder.Ink).GetComponent<Image>();
-            card.cost = SpaceSceneBuilder.Write(paper, "", new Vector2(-64f, 98f), new Vector2(50f, 50f), 40, SpaceSceneBuilder.StampRed);
-            card.skillName = SpaceSceneBuilder.Write(paper, "", new Vector2(0f, -64f), new Vector2(180f, 40f), 28, SpaceSceneBuilder.Ink);
-            card.owner = SpaceSceneBuilder.Write(paper, "", new Vector2(0f, -95f), new Vector2(180f, 34f), 21, SpaceSceneBuilder.Ink);
+            card.blot = Ui.Drawing("Blot", paper, "Blot", new Vector2(0f, 28f), new Vector2(150f, 150f), Color.white).GetComponent<Image>();
+            card.drawing = Ui.Drawing("Drawing", paper, "Whirl", new Vector2(0f, 28f), new Vector2(136f, 136f), Ui.Ink).GetComponent<Image>();
+            card.cost = Ui.Write(paper, "", new Vector2(-64f, 98f), new Vector2(50f, 50f), 40, Ui.StampRed);
+            card.skillName = Ui.Write(paper, "", new Vector2(0f, -64f), new Vector2(180f, 40f), 28, Ui.Ink);
+            card.owner = Ui.Write(paper, "", new Vector2(0f, -95f), new Vector2(180f, 34f), 21, Ui.Ink);
         }
-        deck.drawings = Skills.All.Where(s => s.ready).Select(s => SpaceSceneBuilder.Art(s.id)).ToArray();
+        deck.drawings = Skills.All.Where(s => s.ready).Select(s => Ui.Art(s.id)).ToArray();
         return deck;
     }
 
@@ -211,7 +213,7 @@ public static class BattleSceneBuilder
         var prefab = AssetDatabase.LoadAssetAtPath<InkMark>(path);
         if (prefab != null) return prefab;
         var mark = new GameObject("InkMark", typeof(SpriteRenderer), typeof(InkMark));
-        mark.GetComponent<SpriteRenderer>().sprite = SpaceSceneBuilder.Art("Ring");
+        mark.GetComponent<SpriteRenderer>().sprite = Ui.Art("Ring");
         var fields = new SerializedObject(mark.GetComponent<InkMark>());
         fields.FindProperty("drawing").objectReferenceValue = mark.GetComponent<SpriteRenderer>();
         fields.ApplyModifiedPropertiesWithoutUndo();
@@ -227,7 +229,7 @@ public static class BattleSceneBuilder
         if (prefab != null) return prefab;
         var star = new GameObject("FallingStar", typeof(SpriteRenderer));
         star.transform.localScale = Vector3.one * 0.55f;
-        star.GetComponent<SpriteRenderer>().sprite = SpaceSceneBuilder.Art("SkyStar");
+        star.GetComponent<SpriteRenderer>().sprite = Ui.Art("SkyStar");
         star.GetComponent<SpriteRenderer>().color = new Color(1f, 0.85f, 0.48f);
         prefab = PrefabUtility.SaveAsPrefabAsset(star, path);
         Object.DestroyImmediate(star);
@@ -235,7 +237,7 @@ public static class BattleSceneBuilder
     }
 
     static Text Line(Transform page, string text, float y, int size, Color color) =>
-        SpaceSceneBuilder.Write(page, text, new Vector2(0f, y), new Vector2(680f, size + 24f), size, color);
+        Ui.Write(page, text, new Vector2(0f, y), new Vector2(680f, size + 24f), size, color);
 
     // 임시 화살과 별가루: 별과 가는 자루
     static Projectile GetOrBuildShot(string name, float shaft, params Vector3[] stars)

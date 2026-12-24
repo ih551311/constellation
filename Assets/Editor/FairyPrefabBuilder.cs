@@ -86,7 +86,7 @@ public static class FairyPrefabBuilder
         var star = new GameObject("Star", typeof(SpriteRenderer));
         star.transform.localScale = Vector3.one * 0.15f;
         var sprite = star.GetComponent<SpriteRenderer>();
-        sprite.sprite = SpaceSceneBuilder.Art("SkyStar");
+        sprite.sprite = Ui.Art("SkyStar");
         sprite.color = new Color(1f, 0.85f, 0.48f);
         prefab = PrefabUtility.SaveAsPrefabAsset(star, path);
         Object.DestroyImmediate(star);

@@ -10,6 +10,8 @@ public class SaveData
     public List<FairyData> fairies = new List<FairyData>();
     public int[] madeByRole = new int[4]; // 자동 이름의 순번. 요정이 사라져도 줄지 않는다
 
+    public int squadSize = 1; // 한 번에 출전하는 요정 수. 최대 8
+
     static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
 
     public static SaveData Load() =>

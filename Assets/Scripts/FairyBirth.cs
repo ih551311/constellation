@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // 별자리에서 요정이 태어나고, 도감 한 쪽에 역할과 이름을 적어 저장한다.
@@ -146,6 +145,6 @@ public class FairyBirth : MonoBehaviour
         save.Add(fairy);
         save.Save();
         StarPhoto.Delete();
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name); // 로비(11번)가 생기면 로비로 보낸다
+        MainMenu.Open(MainMenu.Page.Lobby);
     }
 }
