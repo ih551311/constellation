@@ -1,0 +1,134 @@
+using System.IO;
+using Unity.AI.Navigation;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+// 전투 씬과 임시 유닛 프리팹을 만든다. 이미 있으면 빠진 것만 채운다.
+public static class BattleSceneBuilder
+{
+    const string ScenePath = "Assets/Scenes/Battle.unity";
+    const string NavMeshPath = "Assets/Scenes/Battle-NavMesh.asset";
+
+    [MenuItem("별자리/전투 씬 만들기")]
+    static void Build()
+    {
+        if (SceneManager.GetActiveScene().isDirty)
+        {
+            Debug.LogError("열려 있는 씬에 저장하지 않은 변경이 있어서 멈췄습니다. 저장한 뒤 다시 실행해 주세요.");
+            return;
+        }
+
+        var scene = File.Exists(ScenePath)
+            ? EditorSceneManager.OpenScene(ScenePath)
+            : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+
+        if (Object.FindFirstObjectByType<CameraFollow>() == null)
+        {
+            var go = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener), typeof(CameraFollow)) { tag = "MainCamera" };
+            go.transform.rotation = Quaternion.Euler(45f, 0f, 0f);
+            go.transform.position = new Vector3(-5f, 6.4f, -6.4f);
+            var cam = go.GetComponent<Camera>();
+            cam.fieldOfView = 40f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.16f, 0.21f, 0.38f);
+        }
+
+        if (Object.FindFirstObjectByType<Light>() == null)
+        {
+            var light = new GameObject("Light", typeof(Light)).GetComponent<Light>();
+            light.type = LightType.Directional;
+            light.color = new Color(1f, 0.95f, 0.86f);
+            light.shadows = LightShadows.Soft;
+            light.transform.rotation = Quaternion.Euler(50f, -35f, 0f);
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.42f, 0.47f, 0.62f);
+        }
+
+        if (Object.FindFirstObjectByType<NavMeshSurface>() == null)
+        {
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.name = "Ground";
+            ground.transform.localScale = new Vector3(40f, 1f, 14f);
+            ground.transform.position = Vector3.down * 0.5f;
+            ground.GetComponent<Renderer>().sharedMaterial = Paint("Ground", new Color(0.66f, 0.72f, 0.83f));
+            var surface = ground.AddComponent<NavMeshSurface>();
+            surface.BuildNavMesh();
+            AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+        }
+
+        var battle = Object.FindFirstObjectByType<Battle>();
+        if (battle == null) battle = new GameObject("Battle", typeof(Battle)).GetComponent<Battle>();
+        if (battle.fairyPrefab == null) battle.fairyPrefab = GetOrBuildUnit("BattleFairy", true);
+        if (battle.enemyPrefab == null) battle.enemyPrefab = GetOrBuildUnit("Enemy", false);
+
+        EditorSceneManager.SaveScene(scene, ScenePath);
+        SpaceSceneBuilder.AddToBuild(ScenePath);
+    }
+
+    static Unit GetOrBuildUnit(string name, bool isFairy)
+    {
+        string path = $"Assets/Prefabs/{name}.prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (prefab == null)
+        {
+            var root = new GameObject(name, typeof(NavMeshAgent), typeof(Unit));
+            var agent = root.GetComponent<NavMeshAgent>();
+            agent.radius = 0.35f;
+            agent.height = 1f;
+            agent.speed = 2.5f;
+            agent.acceleration = 20f;
+            agent.angularSpeed = 540f;
+
+            var unit = root.GetComponent<Unit>();
+            unit.isFairy = isFairy;
+            unit.body = new GameObject("Body Pivot").transform;
+            unit.body.SetParent(root.transform, false);
+            if (isFairy) PrefabUtility.InstantiatePrefab(FairyPrefabBuilder.GetOrBuild(), unit.body);
+            else BuildDarkLump(unit.body);
+
+            unit.healthBar = new GameObject("Health Bar").transform;
+            unit.healthBar.SetParent(root.transform, false);
+            unit.healthBar.localPosition = Vector3.up * 1.45f;
+            Bar(unit.healthBar, "Back", new Vector3(0.96f, 0.15f, 1f), 0.01f, Paint("BarBack", new Color(0.12f, 0.1f, 0.14f), true));
+            unit.healthFill = new GameObject("Fill Pivot").transform; // 왼쪽 끝을 기준으로 줄어들게
+            unit.healthFill.SetParent(unit.healthBar, false);
+            unit.healthFill.localPosition = Vector3.left * 0.45f;
+            var color = isFairy ? new Color(0.55f, 0.8f, 0.5f) : new Color(0.8f, 0.36f, 0.28f);
+            var fill = Bar(unit.healthFill, "Fill", new Vector3(0.9f, 0.09f, 1f), 0f, Paint(isFairy ? "BarFairy" : "BarEnemy", color, true));
+            fill.localPosition = Vector3.right * 0.45f;
+
+            prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+        }
+        return prefab.GetComponent<Unit>();
+    }
+
+    // 임시 적: 별빛을 먹는 어둠 덩어리
+    static void BuildDarkLump(Transform body)
+    {
+        var lump = FairyPrefabBuilder.Shape(PrimitiveType.Sphere, "Lump", Paint("Dark", new Color(0.13f, 0.11f, 0.2f)), body);
+        lump.transform.localPosition = Vector3.up * 0.45f;
+        lump.transform.localScale = new Vector3(1f, 0.9f, 1f);
+        foreach (float side in new[] { -1f, 1f })
+        {
+            var eye = FairyPrefabBuilder.Shape(PrimitiveType.Sphere, "Eye", Paint("Eye", new Color(1f, 0.88f, 0.55f), true), body);
+            eye.transform.localPosition = new Vector3(0.17f * side, 0.55f, 0.43f);
+            eye.transform.localScale = new Vector3(0.12f, 0.17f, 0.08f);
+        }
+    }
+
+    static Transform Bar(Transform parent, string name, Vector3 size, float depth, Material material)
+    {
+        var quad = FairyPrefabBuilder.Shape(PrimitiveType.Quad, name, material, parent).transform;
+        quad.localScale = size;
+        quad.localPosition = Vector3.forward * depth;
+        return quad;
+    }
+
+    static Material Paint(string name, Color color, bool unlit = false) =>
+        FairyPrefabBuilder.GetOrCreate($"Assets/Materials/{name}.mat", "Universal Render Pipeline/" + (unlit ? "Unlit" : "Lit"), color);
+}

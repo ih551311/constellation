@@ -75,9 +75,13 @@ public static partial class SpaceSceneBuilder
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
         EditorSceneManager.SaveScene(scene, ScenePath);
+        AddToBuild(ScenePath);
+    }
 
-        if (EditorBuildSettings.scenes.All(s => s.path != ScenePath))
-            EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(ScenePath, true)).ToArray();
+    public static void AddToBuild(string scenePath)
+    {
+        if (EditorBuildSettings.scenes.All(s => s.path != scenePath))
+            EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(scenePath, true)).ToArray();
 
         AssetDatabase.SaveAssets(); // 빌드 목록은 이것을 불러야 파일로 저장된다
     }

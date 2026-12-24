@@ -51,7 +51,7 @@ public static class FairyPrefabBuilder
         return fairy;
     }
 
-    static GameObject Shape(PrimitiveType type, string name, Material material, Transform parent)
+    public static GameObject Shape(PrimitiveType type, string name, Material material, Transform parent)
     {
         var shape = GameObject.CreatePrimitive(type);
         shape.name = name;
@@ -61,7 +61,7 @@ public static class FairyPrefabBuilder
         return shape;
     }
 
-    static Material GetOrCreate(string path, string shader, Color color)
+    public static Material GetOrCreate(string path, string shader, Color color)
     {
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material != null) return material;
