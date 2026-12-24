@@ -11,6 +11,7 @@ public class StarCamera : MonoBehaviour
     public ConstellationEditor editor;
     public GameObject fairyPrefab;
     public FairyBirth birth;
+    public Material birthSky; // 별빛이 있는 우주
 
     void Start()
     {
@@ -56,10 +57,14 @@ public class StarCamera : MonoBehaviour
         editor.gameObject.SetActive(false);
         frame.gameObject.SetActive(false);
 
-        // 어디를 보고 있든, 확대했든 화면 왼쪽에 같은 크기로 나오게 한다
-        look.GetComponent<Camera>().fieldOfView = 60f;
+        sky.gameObject.SetActive(false); // 내 별자리만 돋보이게
+
+        // 은하와 성운이 보이는 쪽을 배경으로 한다. 조금 좁게 봐야 왼쪽의 요정이 찌그러지지 않는다
+        if (birthSky != null) RenderSettings.skybox = birthSky;
+        look.transform.rotation = Quaternion.Euler(60f, 20f, 0f);
+        look.GetComponent<Camera>().fieldOfView = 45f;
         var fairy = Instantiate(fairyPrefab, look.transform);
-        fairy.transform.localPosition = new Vector3(-2.3f, -1.4f, 5f);
+        fairy.transform.localPosition = new Vector3(-2.3f, -1.5f, 7f);
         fairy.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
         birth.Open(shot, fairy);
     }

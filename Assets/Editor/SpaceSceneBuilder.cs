@@ -62,6 +62,7 @@ public static partial class SpaceSceneBuilder
 
         if (starCamera.sky == null) starCamera.sky = sky;
         DressSky(look.GetComponent<Camera>());
+        if (starCamera.birthSky == null) starCamera.birthSky = SkyMaterial("BirthSky", "_stars");
         if (starCamera.birth == null) starCamera.birth = BuildBirthUI(starCamera.transform);
 
         if (Object.FindFirstObjectByType<Light>() == null)
@@ -79,32 +80,36 @@ public static partial class SpaceSceneBuilder
         AddToBuild(ScenePath);
     }
 
-    // 받아 둔 우주 에셋의 파란 하늘을 번지게 해서 배경으로 쓴다. 에셋이 없으면 남색 배경 그대로 둔다
     static void DressSky(Camera cam)
     {
-        const string path = "Assets/Materials/SpaceSky.mat";
-        var sky = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (sky == null)
-        {
-            var source = AssetDatabase.LoadAssetAtPath<Material>("Assets/DeepSpaceSkyboxPack/DiverseSpace/Material/DiverseSpaceMaterial.mat");
-            if (source == null) return;
-            sky = new Material(Shader.Find("Constellation/Watercolor Sky"));
-            foreach (string face in new[] { "_FrontTex", "_BackTex", "_LeftTex", "_RightTex", "_UpTex", "_DownTex" })
-            {
-                var texture = source.GetTexture(face);
-                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(texture));
-                importer.mipmapEnabled = true; // 번지게 하는 데 필요하다
-                importer.wrapMode = TextureWrapMode.Clamp;
-                importer.maxTextureSize = 1024;
-                importer.SaveAndReimport();
-                sky.SetTexture(face, texture);
-            }
-            AssetDatabase.CreateAsset(sky, path);
-        }
+        var sky = SkyMaterial("SpaceSky", "");
+        if (sky == null) return;
         RenderSettings.skybox = sky;
         RenderSettings.ambientMode = AmbientMode.Flat; // 하늘 색이 요정에 물들지 않게
         RenderSettings.ambientLight = new Color(0.4f, 0.42f, 0.5f);
         cam.clearFlags = CameraClearFlags.Skybox;
+    }
+
+    // Tools/make_space_sky.py로 만든 우주 그림을 쓴다. 그림이 없으면 null이고, 배경은 남색 그대로 남는다
+    static Material SkyMaterial(string name, string suffix)
+    {
+        string path = $"Assets/Materials/{name}.mat";
+        var sky = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (sky != null) return sky;
+        if (!Directory.Exists("Assets/SpaceSky")) return null;
+
+        sky = new Material(Shader.Find("Skybox/6 Sided"));
+        foreach (string face in new[] { "Front", "Back", "Left", "Right", "Up", "Down" })
+        {
+            string picture = $"Assets/SpaceSky/{face.ToLower()}{suffix}.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(picture);
+            importer.wrapMode = TextureWrapMode.Clamp; // 이음매가 보이지 않게
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            sky.SetTexture($"_{face}Tex", AssetDatabase.LoadAssetAtPath<Texture2D>(picture));
+        }
+        AssetDatabase.CreateAsset(sky, path);
+        return sky;
     }
 
     static Material StarMaterial()

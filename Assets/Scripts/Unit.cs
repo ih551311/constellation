@@ -71,8 +71,7 @@ public class Unit : MonoBehaviour
         interval = RoleInterval[(int)Role];
         shoots = Role == Role.Ranged || Role == Role.Healer;
 
-        // 역할마다 몸 모델이 생기기 전까지 색으로 구분한다
-        Paint(Skills.RoleColors[(int)Role]);
+        Skills.PaintBody(body, Skills.RoleColors[(int)Role]);
 
         Constellation = GetComponentInChildren<ConstellationView>();
         Constellation.transform.localPosition = Vector3.up * 2.1f; // 체력 막대를 가리지 않고 화면 위로 잘리지 않게
@@ -91,14 +90,7 @@ public class Unit : MonoBehaviour
         shoots = kind == EnemyKind.Ranged;
         agent.speed = EnemySpeed[i];
         transform.localScale = Vector3.one * EnemySize[i];
-        Paint(EnemyColor[i]);
-    }
-
-    void Paint(Color color)
-    {
-        var paint = new MaterialPropertyBlock();
-        paint.SetColor("_BaseColor", color);
-        body.GetComponentInChildren<MeshRenderer>().SetPropertyBlock(paint);
+        Skills.PaintBody(body, EnemyColor[i]);
     }
 
     void Update()

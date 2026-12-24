@@ -35,6 +35,8 @@ public static partial class SpaceSceneBuilder
             label.raycastTarget = true; // 글씨를 눌러도 고를 수 있게
         }
 
+        birth.prompt = Write(page, "어떤 요정으로 태어날까요?", new Vector2(0f, -150f), new Vector2(700f, 60f), 34, FadedInk).gameObject;
+
         birth.stamps = new RectTransform[5];
         for (int i = 0; i < 5; i++)
         {
@@ -104,7 +106,7 @@ public static partial class SpaceSceneBuilder
         return box;
     }
 
-    static Sprite Art(string name)
+    public static Sprite Art(string name)
     {
         string path = $"Assets/Art/Atlas/{name}.png";
         var importer = (TextureImporter)AssetImporter.GetAtPath(path);

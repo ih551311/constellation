@@ -12,6 +12,7 @@ public class FairyBirth : MonoBehaviour
     public Button[] roles;
     public RectTransform ring;
     public RectTransform[] stamps;
+    public GameObject prompt;
     public GameObject abilities;
     public Text stats;
     public Text skillName;
@@ -24,6 +25,7 @@ public class FairyBirth : MonoBehaviour
     StarPhoto photo;
     SaveData save;
     FairyData fairy;
+    Transform fairyBody;
 
     public void Open(StarPhoto source, GameObject body)
     {
@@ -39,7 +41,8 @@ public class FairyBirth : MonoBehaviour
             roles[i].onClick.AddListener(() => Choose(role));
         }
         confirm.onClick.AddListener(Confirm);
-        StartCoroutine(BeBorn(body.GetComponentInChildren<ConstellationView>(), body.transform.Find("Body")));
+        fairyBody = body.transform.Find("Body");
+        StartCoroutine(BeBorn(body.GetComponentInChildren<ConstellationView>(), fairyBody));
     }
 
     IEnumerator BeBorn(ConstellationView view, Transform body)
@@ -98,6 +101,8 @@ public class FairyBirth : MonoBehaviour
         bool first = fairy == null;
         fairy = FairyData.Roll(photo, role);
 
+        prompt.SetActive(false);
+        Skills.PaintBody(fairyBody, Skills.RoleColors[(int)role]);
         ring.gameObject.SetActive(true);
         ring.anchoredPosition = ((RectTransform)roles[(int)role].transform).anchoredPosition;
         var skill = Skills.Find(fairy.skill);

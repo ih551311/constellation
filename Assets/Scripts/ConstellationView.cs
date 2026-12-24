@@ -42,6 +42,7 @@ public class ConstellationView : MonoBehaviour
         {
             var line = new GameObject("Line", typeof(LineRenderer)).GetComponent<LineRenderer>();
             line.transform.SetParent(transform, false);
+            line.transform.localPosition = Vector3.forward * 0.02f; // 별이 선보다 앞에 보이게
             line.useWorldSpace = false;
             line.sharedMaterial = lineMaterial;
             line.widthMultiplier = lineWidth;

@@ -140,3 +140,5 @@ crashlytics-build.properties
 # 에셋 스토어에서 받은 에셋은 공개 저장소에 올리지 않는다. 다른 컴퓨터에서는 Package Manager의 My Assets에서 다시 받는다
 /Assets/DeepSpaceSkyboxPack/
 /Assets/DeepSpaceSkyboxPack.meta
+/Assets/SpaceSky/
+/Assets/SpaceSky.meta

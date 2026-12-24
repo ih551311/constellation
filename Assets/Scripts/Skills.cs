@@ -43,6 +43,14 @@ public static class Skills
         New("StarWind", Role.Healer, "별바람", "아군 모두가 더 빨리 공격해요"),
     };
 
+    // 역할마다 몸 모델이 생기기 전까지 몸 색으로 구분한다
+    public static void PaintBody(Component body, Color color)
+    {
+        var paint = new MaterialPropertyBlock();
+        paint.SetColor("_BaseColor", color);
+        body.GetComponentInChildren<MeshRenderer>().SetPropertyBlock(paint);
+    }
+
     public static Skill Find(string id) => All.First(s => s.id == id);
 
     static Skill New(string id, Role role, string name, string description) =>
