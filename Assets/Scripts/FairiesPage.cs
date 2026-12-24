@@ -18,7 +18,6 @@ public class FairiesPage : MenuPage
     public ConstellationArea constellation;
     public GradeStars grade;
     public Text fairyName;
-    public Text constellationName;
     public Text role;
     public Text description;
     public UpgradeLine health;
@@ -91,7 +90,6 @@ public class FairiesPage : MenuPage
         constellation.Draw(chosen.constellation, Ui.LineColors[chosen.lineColor]);
         grade.Show(chosen.grade);
         fairyName.text = chosen.name;
-        constellationName.text = chosen.constellationName;
         role.text = $"{Skills.RoleNames[(int)chosen.role]}, {skill.name}";
         description.text = skill.description;
         health.Show(chosen.Health, chosen.HealthGain, chosen.healthLevel, Data.coins);

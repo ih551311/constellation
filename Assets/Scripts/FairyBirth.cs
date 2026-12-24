@@ -15,8 +15,7 @@ public class FairyBirth : MonoBehaviour
     public Text stats;
     public Text skillName;
     public Text skillDescription;
-    public InputField fairyName;
-    public InputField constellationName;
+    public InputField constellationName; // 요정도 이 이름으로 부른다
     public Button confirm;
     public FarewellPage farewell;
 
@@ -142,7 +141,6 @@ public class FairyBirth : MonoBehaviour
         stats.text = $"체력 {fairy.health}     공격력 {fairy.attack}";
         skillName.text = skill.name;
         skillDescription.text = skill.description;
-        ((Text)fairyName.placeholder).text = save.NextAutoName(role);
 
         if (first) StartCoroutine(StampGrade()); // 등급은 역할을 바꿔도 그대로라서 한 번만 찍는다
     }
@@ -184,8 +182,7 @@ public class FairyBirth : MonoBehaviour
             return;
         }
 
-        fairy.name = fairyName.text.Trim();
-        fairy.constellationName = constellationName.text.Trim();
+        fairy.name = constellationName.text.Trim();
         save.Add(fairy);
         save.foundSigns = save.foundSigns.Union(Zodiac.Found(photo)).ToList();
         save.Save();

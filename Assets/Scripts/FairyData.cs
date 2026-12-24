@@ -6,7 +6,6 @@ using System.Linq;
 public class FairyData
 {
     public string name;
-    public string constellationName;
     public Role role;
     public int grade; // 1~5
     public int health;
