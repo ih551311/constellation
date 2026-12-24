@@ -92,12 +92,8 @@ public static partial class SpaceSceneBuilder
 
     static StarCamera BuildCameraUI(SkyLook look, StarSky sky)
     {
-        var canvas = new GameObject("Star Camera", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(StarCamera));
-        canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-        var scaler = canvas.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 1f;
+        var canvas = NewCanvas("Star Camera");
+        canvas.AddComponent<StarCamera>();
 
         var editor = BuildEditorUI(canvas.transform);
 
@@ -143,10 +139,26 @@ public static partial class SpaceSceneBuilder
 
     static Button PushButton(string name, Transform parent, Vector2 position, string text)
     {
+        return PaperTag(name, parent, position, text).gameObject.AddComponent<Button>();
+    }
+
+    public static RectTransform PaperTag(string name, Transform parent, Vector2 position, string text)
+    {
         var box = Box(name, parent, position, new Vector2(380f, 84f), Color.white);
         box.GetComponent<Image>().sprite = Art("Tag");
         Label(box, text, 34, Ink);
-        return box.gameObject.AddComponent<Button>();
+        return box;
+    }
+
+    public static GameObject NewCanvas(string name)
+    {
+        var canvas = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        var scaler = canvas.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 1f;
+        return canvas;
     }
 
     static Text Label(RectTransform box, string text, int size, Color color)

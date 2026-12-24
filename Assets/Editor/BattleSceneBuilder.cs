@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 // 전투 씬과 임시 유닛 프리팹을 만든다. 이미 있으면 빠진 것만 채운다.
 public static class BattleSceneBuilder
@@ -52,18 +53,21 @@ public static class BattleSceneBuilder
         {
             var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ground.name = "Ground";
-            ground.transform.localScale = new Vector3(40f, 1f, 14f);
-            ground.transform.position = Vector3.down * 0.5f;
+            ground.transform.localScale = new Vector3(320f, 1f, 14f); // 웨이브 30개를 걸어갈 길이
+            ground.transform.position = new Vector3(140f, -0.5f, 0f);
             ground.GetComponent<Renderer>().sharedMaterial = Paint("Ground", new Color(0.66f, 0.72f, 0.83f));
             var surface = ground.AddComponent<NavMeshSurface>();
             surface.BuildNavMesh();
             AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
+            BuildClouds(ground.transform);
         }
 
         var battle = Object.FindFirstObjectByType<Battle>();
         if (battle == null) battle = new GameObject("Battle", typeof(Battle)).GetComponent<Battle>();
         if (battle.fairyPrefab == null) battle.fairyPrefab = GetOrBuildUnit("BattleFairy", true);
         if (battle.enemyPrefab == null) battle.enemyPrefab = GetOrBuildUnit("Enemy", false);
+
+        if (battle.progress == null) battle.progress = BuildProgress();
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         SpaceSceneBuilder.AddToBuild(ScenePath);
@@ -93,7 +97,11 @@ public static class BattleSceneBuilder
                 unit.arrow = GetOrBuildShot("Arrow", 0.6f, new Vector3(0f, 0f, 0.3f));
                 unit.stardust = GetOrBuildShot("Stardust", 0f, Vector3.zero, new Vector3(0.1f, 0.05f, -0.14f), new Vector3(-0.08f, 0.09f, -0.2f), new Vector3(0.02f, -0.09f, -0.28f));
             }
-            else BuildDarkLump(unit.body);
+            else
+            {
+                BuildDarkLump(unit.body);
+                unit.arrow = GetOrBuildShot("DarkShot", 0f);
+            }
 
             unit.healthBar = new GameObject("Health Bar").transform;
             unit.healthBar.SetParent(root.transform, false);
@@ -112,6 +120,33 @@ public static class BattleSceneBuilder
         return prefab.GetComponent<Unit>();
     }
 
+    // 임시 구름: 걸어가는 것이 느껴지게 길 양쪽에 흩어 놓는다
+    static void BuildClouds(Transform ground)
+    {
+        var clouds = new GameObject("Clouds").transform;
+        var white = Paint("Cloud", new Color(0.9f, 0.93f, 0.98f));
+        var random = new System.Random(3);
+        float Between(float a, float b) => a + (b - a) * (float)random.NextDouble();
+        for (float x = -18f; x < 296f; x += Between(2.5f, 5f))
+        {
+            float z = random.Next(2) == 0 ? Between(4.6f, 6.6f) : Between(-6.6f, -4.6f);
+            for (int i = 0; i < 3; i++)
+            {
+                var puff = FairyPrefabBuilder.Shape(PrimitiveType.Sphere, "Puff", white, clouds).transform;
+                float size = Between(0.9f, 1.9f);
+                puff.position = new Vector3(x + i * 0.8f, 0f, z + Between(-0.4f, 0.4f));
+                puff.localScale = new Vector3(size * 1.3f, size * 0.7f, size);
+            }
+        }
+    }
+
+    static Text BuildProgress()
+    {
+        var canvas = SpaceSceneBuilder.NewCanvas("Battle UI");
+        var tag = SpaceSceneBuilder.PaperTag("Progress", canvas.transform, new Vector2(-740f, 470f), "");
+        return tag.GetComponentInChildren<Text>();
+    }
+
     // 임시 화살과 별가루: 별과 가는 자루
     static Projectile GetOrBuildShot(string name, float shaft, params Vector3[] stars)
     {
@@ -128,6 +163,8 @@ public static class BattleSceneBuilder
                 var stick = FairyPrefabBuilder.Shape(PrimitiveType.Cube, "Shaft", star.GetComponent<Renderer>().sharedMaterial, root.transform);
                 stick.transform.localScale = new Vector3(0.03f, 0.03f, shaft);
             }
+            if (stars.Length == 0)
+                FairyPrefabBuilder.Shape(PrimitiveType.Sphere, "Drop", Paint("Dark", Color.black), root.transform).transform.localScale = new Vector3(0.2f, 0.2f, 0.28f);
             prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
         }

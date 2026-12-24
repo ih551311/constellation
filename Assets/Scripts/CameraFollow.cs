@@ -5,7 +5,7 @@ using UnityEngine;
 public class CameraFollow : MonoBehaviour
 {
     // 임시 값: 화면을 보면서 조절한다
-    [SerializeField] float distance = 9f;
+    [SerializeField] float distance = 11f;
     [SerializeField] float smoothTime = 0.4f;
 
     Vector3 velocity;
@@ -16,7 +16,7 @@ public class CameraFollow : MonoBehaviour
         if (team.Count == 0) return;
 
         var center = team.Aggregate((a, b) => a + b) / team.Count;
-        var place = center + transform.right * 1f - transform.forward * distance; // 앞쪽이 더 보이게
+        var place = center + transform.right * 1.8f - transform.forward * distance; // 앞쪽이 더 보이게
         transform.position = Vector3.SmoothDamp(transform.position, place, ref velocity, smoothTime);
     }
 }

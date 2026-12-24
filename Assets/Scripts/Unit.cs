@@ -17,13 +17,19 @@ public class Unit : MonoBehaviour
     const float TankPush = 0.8f;
     const float HealPower = 2f; // 회복량 = 공격력의 몇 배
 
-    // 임시 값: 적의 능력. 요정은 Setup에서 덮어쓴다
-    public bool isFairy;
-    public int maxHealth = 150;
-    public int attack = 10;
-    public float range = 1.5f;
-    public float interval = 1f;
+    // 순서는 근접형, 원거리형, 빠른 적, 단단한 적
+    static readonly int[] EnemyHealth = { 150, 90, 70, 420 };
+    static readonly int[] EnemyAttack = { 10, 12, 7, 18 };
+    static readonly float[] EnemyRange = { 1.5f, 5.5f, 1.4f, 1.8f };
+    static readonly float[] EnemyInterval = { 1f, 1.6f, 0.6f, 1.8f };
+    static readonly float[] EnemySpeed = { 2.5f, 2.2f, 5f, 1.3f };
+    static readonly float[] EnemySize = { 1f, 0.85f, 0.65f, 1.5f };
+    static readonly Color[] EnemyColor =
+    {
+        new Color(0.13f, 0.11f, 0.2f), new Color(0.12f, 0.2f, 0.3f), new Color(0.3f, 0.12f, 0.2f), new Color(0.1f, 0.1f, 0.11f),
+    };
 
+    public bool isFairy;
     public Transform body;
     public Transform healthBar;
     public Transform healthFill;
@@ -32,9 +38,15 @@ public class Unit : MonoBehaviour
 
     public Role Role { get; private set; }
     public int Health { get; private set; }
+    public Vector3 Rally { get; set; } // 싸울 상대가 없을 때 가서 서는 자리
     public ConstellationView Constellation { get; private set; }
-    public Vector3 Center => transform.position + Vector3.up * 0.5f;
+    public Vector3 Center => transform.position + Vector3.up * (0.5f * transform.localScale.y);
 
+    int maxHealth;
+    int attack;
+    float range;
+    float interval;
+    bool shoots;
     NavMeshAgent agent;
     float nextAttack;
 
@@ -44,25 +56,23 @@ public class Unit : MonoBehaviour
 
     void OnDisable() => alive.Remove(this);
 
-    void Start()
+    void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
-        agent.stoppingDistance = range * 0.9f;
-        Health = maxHealth;
+        Rally = transform.position;
     }
 
     public void Setup(FairyData fairy)
     {
         Role = fairy.role;
-        maxHealth = fairy.health;
+        Health = maxHealth = fairy.health;
         attack = fairy.attack;
         range = RoleRange[(int)Role];
         interval = RoleInterval[(int)Role];
+        shoots = Role == Role.Ranged || Role == Role.Healer;
 
         // 역할마다 몸 모델이 생기기 전까지 색으로 구분한다
-        var paint = new MaterialPropertyBlock();
-        paint.SetColor("_BaseColor", Skills.RoleColors[(int)Role]);
-        body.GetComponentInChildren<MeshRenderer>().SetPropertyBlock(paint);
+        Paint(Skills.RoleColors[(int)Role]);
 
         Constellation = GetComponentInChildren<ConstellationView>();
         Constellation.transform.localPosition = Vector3.up * 2.1f; // 체력 막대를 가리지 않고 화면 위로 잘리지 않게
@@ -71,17 +81,39 @@ public class Unit : MonoBehaviour
         Constellation.gameObject.SetActive(false);
     }
 
+    public void Setup(EnemyKind kind, float power)
+    {
+        int i = (int)kind;
+        Health = maxHealth = Mathf.RoundToInt(EnemyHealth[i] * power);
+        attack = Mathf.RoundToInt(EnemyAttack[i] * power);
+        range = EnemyRange[i];
+        interval = EnemyInterval[i];
+        shoots = kind == EnemyKind.Ranged;
+        agent.speed = EnemySpeed[i];
+        transform.localScale = Vector3.one * EnemySize[i];
+        Paint(EnemyColor[i]);
+    }
+
+    void Paint(Color color)
+    {
+        var paint = new MaterialPropertyBlock();
+        paint.SetColor("_BaseColor", color);
+        body.GetComponentInChildren<MeshRenderer>().SetPropertyBlock(paint);
+    }
+
     void Update()
     {
         var target = (IsHealer ? MostWounded() : null) ?? Nearest();
         if (target == null)
         {
-            agent.ResetPath();
+            agent.stoppingDistance = 0.1f;
+            agent.SetDestination(Rally);
             return;
         }
 
         if (Distance(target) > range)
         {
+            agent.stoppingDistance = range * 0.9f;
             agent.SetDestination(target.transform.position);
             return;
         }
@@ -94,14 +126,13 @@ public class Unit : MonoBehaviour
         }
         if (Time.time < nextAttack) return;
         nextAttack = Time.time + interval;
-        StartCoroutine(IsShooter ? Shoot(target) : Strike(target));
+        StartCoroutine(shoots ? Shoot(target) : Strike(target));
     }
 
     void LateUpdate() => healthBar.rotation = Camera.main.transform.rotation;
 
     bool IsTank => isFairy && Role == Role.Tank;
     bool IsHealer => isFairy && Role == Role.Healer;
-    bool IsShooter => isFairy && (Role == Role.Ranged || Role == Role.Healer);
 
     Unit Nearest() => Alive(!isFairy).OrderBy(Distance).FirstOrDefault();
 
@@ -127,7 +158,7 @@ public class Unit : MonoBehaviour
     {
         yield return Slide(0f, -0.2f, 0.18f);
         var shot = Instantiate(IsHealer ? stardust : arrow, Center + transform.forward * 0.3f, transform.rotation);
-        if (target.isFairy) shot.Launch(target, u => u.Heal(Mathf.RoundToInt(attack * HealPower)));
+        if (target.isFairy == isFairy) shot.Launch(target, u => u.Heal(Mathf.RoundToInt(attack * HealPower)));
         else shot.Launch(target, u => u.TakeDamage(attack));
         yield return Slide(-0.2f, 0f, 0.15f);
     }
@@ -200,5 +231,14 @@ public class Unit : MonoBehaviour
             yield return null;
         }
         body.localRotation = Quaternion.Euler(-88f, 0f, 0f);
+        if (isFairy) yield break;
+
+        // 쓰러진 적은 바닥으로 스며들어 사라진다
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.8f)
+        {
+            body.localScale = new Vector3(1f + t * 0.3f, 1f + t * 0.3f, 1f - t);
+            yield return null;
+        }
+        Destroy(gameObject);
     }
 }
