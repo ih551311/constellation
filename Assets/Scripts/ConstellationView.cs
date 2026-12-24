@@ -21,6 +21,12 @@ public class ConstellationView : MonoBehaviour
 
     public void Draw(StarPhoto source, int color = 0)
     {
+        // 다시 그릴 때는 전에 그린 것을 치운다
+        foreach (var star in stars.Values) Destroy(star.gameObject);
+        foreach (var line in lines) Destroy(line.gameObject);
+        stars.Clear();
+        lines.Clear();
+
         photo = source;
         var paint = new MaterialPropertyBlock();
         paint.SetColor("_BaseColor", Ui.LineColors[color]);

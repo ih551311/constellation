@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,11 +10,18 @@ public class TitlePage : MenuPage
 
     protected override void Connect()
     {
-        play.onClick.AddListener(() => menu.Show(MainMenu.Page.Lobby));
+        play.onClick.AddListener(Play);
         quit.onClick.AddListener(Quit);
     }
 
     public override void Refresh() { }
+
+    // 처음 하는 사람은 로비보다 별 찍기를 먼저 만난다
+    void Play()
+    {
+        if (Data.madeByRole.Sum() == 0 && Data.fairies.Count == 0) menu.TakePhoto();
+        else menu.Show(MainMenu.Page.Lobby);
+    }
 
     static void Quit()
     {
