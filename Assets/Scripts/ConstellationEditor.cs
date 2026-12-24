@@ -16,6 +16,7 @@ public class ConstellationEditor : MonoBehaviour
 
     public RectTransform photo;
     public Sprite starSprite;
+    public Button retake;
     public Button undo;
     public Button finish;
 
@@ -27,8 +28,16 @@ public class ConstellationEditor : MonoBehaviour
     int pressed = None;  // 왼쪽 버튼을 누르고 있는 별
     int selected = None; // 클릭해서 골라 둔 별
 
+    void Awake() => undo.onClick.AddListener(Undo);
+
     public void Open(StarPhoto photoToEdit)
     {
+        // 다시 찍기 전 사진의 별을 치운다. 선은 Refresh가 치운다
+        foreach (var star in stars) Destroy(star.gameObject);
+        stars.Clear();
+        if (preview != null) Destroy(preview.gameObject);
+        pressed = selected = None;
+
         shot = photoToEdit;
         openedFrame = Time.frameCount;
         gameObject.SetActive(true);
@@ -44,7 +53,6 @@ public class ConstellationEditor : MonoBehaviour
             stars.Add(image);
         }
 
-        undo.onClick.AddListener(Undo);
         Refresh();
     }
 

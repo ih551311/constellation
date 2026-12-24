@@ -15,12 +15,16 @@ public class StarCamera : MonoBehaviour
     public FairyBirth birth;
     public Material birthSky; // 별빛이 있는 우주
 
+    StarPhoto shot; // 지금 잇고 있는 사진
+
     void Start()
     {
         // 에디터에서 켜 둔 채 저장했어도 처음에는 숨긴다
         editor.gameObject.SetActive(false);
         birth.gameObject.SetActive(false);
         leave.onClick.AddListener(Leave);
+        editor.retake.onClick.AddListener(Retake);
+        editor.finish.onClick.AddListener(ShowFairy);
         var saved = StarPhoto.Load();
         if (saved != null) Show(saved);
     }
@@ -61,15 +65,27 @@ public class StarCamera : MonoBehaviour
         Show(shot);
     }
 
-    void Show(StarPhoto shot)
+    // 쓴 필름을 돌려받고, 보던 하늘에서 새로 찍는다
+    void Retake()
     {
+        var save = SaveData.Load();
+        save.films++;
+        save.Save();
+        StarPhoto.Delete();
+        editor.gameObject.SetActive(false);
+        shutter.SetActive(true);
+        look.enabled = true;
+    }
+
+    void Show(StarPhoto photo)
+    {
+        shot = photo;
         look.enabled = false;
         shutter.SetActive(false);
         editor.Open(shot);
-        editor.finish.onClick.AddListener(() => ShowFairy(shot));
     }
 
-    void ShowFairy(StarPhoto shot)
+    void ShowFairy()
     {
         editor.gameObject.SetActive(false);
         frame.gameObject.SetActive(false);
