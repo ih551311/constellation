@@ -264,7 +264,7 @@ MonoBehaviour:
   sketch: {fileID: 6426008022529961002}
   foundLine: {r: 0.29, g: 0.18, b: 0.09, a: 1}
   foundStar: {r: 1, g: 0.85, b: 0.48, a: 1}
-  hidden: {r: 0.29, g: 0.18, b: 0.09, a: 0.5}
+  hidden: {r: 0.29, g: 0.18, b: 0.09, a: 0.6}
 --- !u!1 &7531618481550795503
 GameObject:
   m_ObjectHideFlags: 0
@@ -332,7 +332,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 71360c01c7959e947985473f56179731, type: 3}
-    m_FontSize: 27
+    m_FontSize: 28
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
@@ -358,7 +358,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3920830831126663653, guid: f1c166f86c0317747a92033ab9c1d64c, type: 3}
       propertyPath: m_FontData.m_FontSize
-      value: 26
+      value: 28
       objectReference: {fileID: 0}
     - target: {fileID: 4042526565719055819, guid: f1c166f86c0317747a92033ab9c1d64c, type: 3}
       propertyPath: m_Pivot.x

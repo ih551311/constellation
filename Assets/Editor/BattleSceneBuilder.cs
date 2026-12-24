@@ -119,7 +119,7 @@ public static class BattleSceneBuilder
             unit.healthBar = new GameObject("Health Bar").transform;
             unit.healthBar.SetParent(root.transform, false);
             unit.healthBar.localPosition = Vector3.up * 1.45f;
-            Bar(unit.healthBar, "Back", new Vector3(0.96f, 0.15f, 1f), 0.01f, Paint("BarBack", new Color(0.12f, 0.1f, 0.14f), true));
+            Bar(unit.healthBar, "Back", new Vector3(0.96f, 0.15f, 1f), 0.01f, Paint("BarBack", new Color(0.29f, 0.18f, 0.09f), true));
             unit.healthFill = new GameObject("Fill Pivot").transform; // 왼쪽 끝을 기준으로 줄어들게
             unit.healthFill.SetParent(unit.healthBar, false);
             unit.healthFill.localPosition = Vector3.left * 0.45f;

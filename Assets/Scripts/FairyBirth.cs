@@ -7,7 +7,6 @@ using UnityEngine.UI;
 public class FairyBirth : MonoBehaviour
 {
     public RectTransform page;
-    public ParticleSystem dust;
     public Button[] roles;
     public RectTransform ring;
     public RectTransform[] stamps;
@@ -56,53 +55,78 @@ public class FairyBirth : MonoBehaviour
 
     IEnumerator BeBorn(ConstellationView view, Transform body)
     {
+        var eyes = body.Cast<Transform>().Where(part => part.name == "Eye").ToArray();
+        Vector3 open = eyes[0].localScale, shut = Vector3.Scale(open, new Vector3(1.15f, 0.12f, 1f));
+        foreach (var eye in eyes) eye.localScale = shut;
+
         Vector3 full = body.localScale;
         body.localScale = Vector3.zero;
         view.Draw(photo);
         yield return view.Trace();
-        yield return new WaitForSeconds(0.25f);
-        yield return ShedDust(view, body);
+        yield return new WaitForSeconds(0.3f);
+        yield return Shape(view, body, full);
 
-        // 별가루가 모인 자리에서 말랑하게 부풀어 오른다
-        for (float t = 0f; t < 0.9f; t += Time.deltaTime)
+        // 눈을 뜨고, 자기를 만든 별자리를 올려다본다
+        yield return new WaitForSeconds(0.25f);
+        yield return Ease(0.12f, t => { foreach (var eye in eyes) eye.localScale = Vector3.Lerp(shut, open, t); });
+        yield return new WaitForSeconds(0.3f);
+        yield return Ease(0.35f, t => body.localRotation = Quaternion.Euler(-26f * t, 0f, 0f));
+        yield return new WaitForSeconds(0.4f);
+
+        // 도감이 들어오는 쪽을 돌아본다
+        StartCoroutine(Ease(0.4f, t => body.localRotation = Quaternion.Euler(-26f * (1f - t), -20f * t, 0f)));
+        yield return Ease(0.45f, t => page.anchoredPosition = pagePlace + Vector2.right * (1200f * (1f - t)));
+    }
+
+    // 이은 별이 하나씩 떨어지고, 닿을 때마다 몸이 조금씩 빚어진다
+    IEnumerator Shape(ConstellationView view, Transform body, Vector3 full)
+    {
+        var sources = view.StarPositions.ToArray();
+        float gap = Mathf.Min(0.2f, 1.4f / sources.Length);
+        int landed = 0;
+        float size = 0f, dent = 0f;
+
+        IEnumerator Fall(Vector3 from, float wait)
         {
-            float tall = 1f - Mathf.Exp(-6f * t) * Mathf.Cos(15f * t);
-            float wide = Mathf.Min(1f, t * 7f) * (1f + (1f - tall) * 0.45f);
-            body.localScale = Vector3.Scale(full, new Vector3(wide, tall, wide));
+            yield return new WaitForSeconds(wait);
+            var star = Instantiate(view.starPrefab, from, view.transform.rotation).transform;
+            star.localScale *= 0.8f;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.5f)
+            {
+                Vector3 place = Vector3.Lerp(from, body.position, t);
+                place += view.transform.up * (Vector3.Dot(from - body.position, view.transform.up) * (t - t * t)); // 점점 빨리 떨어진다
+                star.position = place;
+                yield return null;
+            }
+            Destroy(star.gameObject);
+            landed++;
+            dent = 0.16f;
+        }
+
+        // 첫 별과 마지막 별은 뜸을 들인다
+        for (int i = 0; i < sources.Length; i++)
+            StartCoroutine(Fall(sources[i], gap * i + (i > 0 ? 0.35f : 0f) + (i > 1 && i == sources.Length - 1 ? 0.4f : 0f)));
+
+        while (landed < sources.Length || dent > 0.005f)
+        {
+            float goal = landed == 0 ? 0f : Mathf.Lerp(0.35f, 1f, (float)landed / sources.Length);
+            size = Mathf.Lerp(size, goal, 1f - Mathf.Exp(-16f * Time.deltaTime));
+            dent *= Mathf.Exp(-9f * Time.deltaTime);
+            body.localScale = Vector3.Scale(full, new Vector3(1f + dent * 0.6f, 1f - dent, 1f + dent * 0.6f)) * size;
             yield return null;
         }
         body.localScale = full;
-
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.45f)
-        {
-            page.anchoredPosition = pagePlace + Vector2.right * (1200f * Mathf.Pow(1f - t, 3f));
-            yield return null;
-        }
-        page.anchoredPosition = pagePlace;
     }
 
-    IEnumerator ShedDust(ConstellationView view, Transform body)
+    // 빠르게 시작해서 천천히 멈춘다
+    static IEnumerator Ease(float seconds, System.Action<float> move)
     {
-        var sources = view.StarPositions.ToArray();
-        for (float t = 0f; t < 0.7f; t += 0.04f)
+        for (float t = 0f; t < 1f; t += Time.deltaTime / seconds)
         {
-            foreach (var source in sources)
-            {
-                float life = Random.Range(0.6f, 0.95f);
-                Vector3 from = source + Random.insideUnitSphere * 0.05f;
-                Vector3 to = body.position + Random.insideUnitSphere * 0.12f;
-                dust.Emit(new ParticleSystem.EmitParams
-                {
-                    position = from,
-                    velocity = (to - from) / life,
-                    startLifetime = life,
-                    startSize = Random.Range(0.025f, 0.07f),
-                    startColor = Color.Lerp(new Color(1f, 0.82f, 0.4f), new Color(1f, 0.96f, 0.84f), Random.value),
-                }, 1);
-            }
-            yield return new WaitForSeconds(0.04f);
+            move(1f - Mathf.Pow(1f - t, 3f));
+            yield return null;
         }
-        yield return new WaitForSeconds(0.15f);
+        move(1f);
     }
 
     void Choose(Role role)
@@ -126,11 +150,14 @@ public class FairyBirth : MonoBehaviour
     // 등급만큼 별 도장을 찍는다. 뒤로 갈수록 뜸을 들인다
     IEnumerator StampGrade()
     {
+        // 찍은 도장들이 종이 가운데에 오게 한다
+        Vector2 shift = (stamps[stamps.Length - 1].anchoredPosition - stamps[fairy.grade - 1].anchoredPosition) / 2f;
         for (int i = 0; i < fairy.grade; i++)
         {
             yield return new WaitForSeconds(0.25f + 0.12f * i);
             var stamp = stamps[i];
             Vector3 full = stamp.localScale;
+            stamp.anchoredPosition += shift;
             stamp.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-14f, 14f));
             stamp.gameObject.SetActive(true);
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.1f)

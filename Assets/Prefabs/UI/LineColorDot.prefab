@@ -130,6 +130,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LineColorDot
   button: {fileID: 3126457308811908949}
+  look: {fileID: 2167849063939705347}
   paint: {fileID: 3357232328201765801}
   ring: {fileID: 6258744751778623552}
   priceTag: {fileID: 667136716292963044}

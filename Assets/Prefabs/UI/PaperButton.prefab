@@ -91,7 +91,6 @@ GameObject:
   - component: {fileID: 7136201449709750807}
   - component: {fileID: 3530338990148789898}
   - component: {fileID: 4656731717455491490}
-  - component: {fileID: 6575986143759222426}
   m_Layer: 5
   m_Name: PaperButton
   m_TagString: Untagged
@@ -201,15 +200,3 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!225 &6575986143759222426
-CanvasGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7262587861411506182}
-  m_Enabled: 1
-  m_Alpha: 1
-  m_Interactable: 1
-  m_BlocksRaycasts: 1
-  m_IgnoreParentGroups: 0

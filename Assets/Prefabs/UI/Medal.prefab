@@ -91,7 +91,6 @@ GameObject:
   - component: {fileID: 9221313754575301598}
   - component: {fileID: 4566863823841110070}
   - component: {fileID: 3414698505627979931}
-  - component: {fileID: 5388952584301156005}
   m_Layer: 5
   m_Name: Medal
   m_TagString: Untagged
@@ -201,15 +200,3 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
---- !u!225 &5388952584301156005
-CanvasGroup:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7894085746667587167}
-  m_Enabled: 1
-  m_Alpha: 1
-  m_Interactable: 1
-  m_BlocksRaycasts: 1
-  m_IgnoreParentGroups: 0

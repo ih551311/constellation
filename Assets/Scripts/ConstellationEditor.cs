@@ -11,7 +11,7 @@ public class ConstellationEditor : MonoBehaviour
     const int None = -1;
 
     static readonly Color LinkedColor = new Color(1f, 0.82f, 0.4f);
-    static readonly Color UnlinkedColor = new Color(0.55f, 0.6f, 0.8f);
+    static readonly Color UnlinkedColor = new Color(0.78f, 0.77f, 0.72f);
     static readonly Color PreviewColor = new Color(1f, 0.82f, 0.4f, 0.4f);
 
     public RectTransform photo;
@@ -148,8 +148,8 @@ public class ConstellationEditor : MonoBehaviour
         for (int i = 0; i < stars.Count; i++)
             stars[i].color = linked.Contains(i) ? LinkedColor : UnlinkedColor;
 
-        undo.interactable = shot.lines.Count > 0;
-        finish.interactable = shot.IsComplete();
+        Ui.Enable(undo, shot.lines.Count > 0);
+        Ui.Enable(finish, shot.IsComplete());
     }
 
     int StarAt(Vector2 cursor)

@@ -55,7 +55,9 @@ public class ConstellationView : MonoBehaviour
         if (lines.Count == 0)
             foreach (int star in stars.Keys) yield return Pop(star, full);
 
-        float seconds = Mathf.Min(0.28f, 2.6f / Mathf.Max(1, lines.Count));
+        // 손으로 긋듯, 긴 선은 오래 걸리고 짧은 선은 금방 긋는다
+        float total = photo.lines.Sum(l => Vector3.Distance(stars[l.x].localPosition, stars[l.y].localPosition));
+        float pace = Mathf.Min(0.32f * lines.Count, 2.8f) / Mathf.Max(0.01f, total);
         for (int i = 0; i < lines.Count; i++)
         {
             int from = photo.lines[i].x, to = photo.lines[i].y;
@@ -63,6 +65,7 @@ public class ConstellationView : MonoBehaviour
             if (lit.Add(from)) yield return Pop(from, full);
 
             Vector3 a = stars[from].localPosition, b = stars[to].localPosition;
+            float seconds = Mathf.Max(0.05f, pace * Vector3.Distance(a, b));
             lines[i].enabled = true;
             for (float t = 0f; t < 1f; t += Time.deltaTime / seconds)
             {
@@ -78,7 +81,7 @@ public class ConstellationView : MonoBehaviour
     {
         for (float t = 0f; t < 1f; t += Time.deltaTime / 0.16f)
         {
-            stars[star].localScale = full * (Mathf.Sin(t * Mathf.PI * 0.75f) * 1.42f); // 살짝 커졌다가 제 크기로
+            stars[star].localScale = full * (1f - (1f - t) * (1f - t));
             yield return null;
         }
         stars[star].localScale = full;

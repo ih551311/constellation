@@ -5,6 +5,7 @@ using UnityEngine.UI;
 public class LineColorDot : MonoBehaviour
 {
     public Button button;
+    public CanvasGroup look;
     public Image paint;
     public GameObject ring;
     public GameObject priceTag;
@@ -16,6 +17,7 @@ public class LineColorDot : MonoBehaviour
         ring.SetActive(chosen);
         priceTag.SetActive(!owned);
         price.text = Economy.LineColorGems.ToString();
-        Ui.Enable(button, owned || affordable);
+        button.interactable = owned || affordable;
+        look.alpha = button.interactable ? 1f : 0.45f; // 종이로 된 버튼이 아니라 물감이라 옅어지기만 한다
     }
 }

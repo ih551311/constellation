@@ -12,7 +12,6 @@ public class SkillDeck : MonoBehaviour
     public class Card
     {
         public Button button;
-        public CanvasGroup look;
         public Image blot;
         public Image drawing;
         public Text cost;
@@ -71,8 +70,7 @@ public class SkillDeck : MonoBehaviour
         if (card.skill == null) return;
 
         var owner = Owner(card.skill);
-        card.button.interactable = cost >= card.skill.cost && owner.CanCast();
-        card.look.alpha = card.button.interactable ? 1f : 0.5f;
+        Ui.Enable(card.button, cost >= card.skill.cost && owner.CanCast());
         card.blot.color = Skills.RoleColors[(int)card.skill.role];
         card.drawing.sprite = drawings.First(d => d.name == card.skill.id);
         card.cost.text = card.skill.cost.ToString();
