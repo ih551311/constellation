@@ -877,10 +877,10 @@ PrefabInstance:
       propertyPath: m_FontData.m_FontSize
       value: 31
       objectReference: {fileID: 0}
-    - target: {fileID: 4265186801344525457, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+    - target: {fileID: 4566863823841110070, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: 9a878f75253f594448bc2cc379ec3a48, type: 3}
+      objectReference: {fileID: 21300000, guid: 8fd329ba3cbb2ba4292cd25d6a52ed03, type: 3}
     - target: {fileID: 7359684520403693119, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -1518,10 +1518,10 @@ PrefabInstance:
       propertyPath: m_FontData.m_FontSize
       value: 31
       objectReference: {fileID: 0}
-    - target: {fileID: 4265186801344525457, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+    - target: {fileID: 4566863823841110070, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: 642bcd585d5ec664fa5bc743a96a1126, type: 3}
+      objectReference: {fileID: 21300000, guid: 18ec6c142802f8f4c8e7e538b08d67e8, type: 3}
     - target: {fileID: 7359684520403693119, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -3422,6 +3422,10 @@ PrefabInstance:
       propertyPath: m_FontData.m_FontSize
       value: 31
       objectReference: {fileID: 0}
+    - target: {fileID: 4566863823841110070, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 074a863dfce097846acc57ec9f915208, type: 3}
     - target: {fileID: 7359684520403693119, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -5051,13 +5055,13 @@ PrefabInstance:
       value: "\uCD9C\uC804"
       objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_FontData.m_MaxSize
+      value: 48
+      objectReference: {fileID: 0}
+    - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_FontData.m_FontSize
       value: 48
       objectReference: {fileID: 0}
-    - target: {fileID: 4265186801344525457, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
-      propertyPath: m_Sprite
-      value: 
-      objectReference: {fileID: 21300000, guid: d898031080c4ac8479a80440a6536def, type: 3}
     - target: {fileID: 7359684520403693119, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -7419,10 +7423,10 @@ PrefabInstance:
       propertyPath: m_FontData.m_FontSize
       value: 27
       objectReference: {fileID: 0}
-    - target: {fileID: 4265186801344525457, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+    - target: {fileID: 4566863823841110070, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: 163135101ec3ea342887b221b7841631, type: 3}
+      objectReference: {fileID: 21300000, guid: 38213d368a5d59442a05629fd6ad0081, type: 3}
     - target: {fileID: 7359684520403693119, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -11206,14 +11210,10 @@ PrefabInstance:
       propertyPath: m_FontData.m_FontSize
       value: 27
       objectReference: {fileID: 0}
-    - target: {fileID: 4265186801344525457, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+    - target: {fileID: 4566863823841110070, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: 4c2874ba8df907449a35a35670e6a709, type: 3}
-    - target: {fileID: 4265186801344525457, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
-      propertyPath: m_Color.a
-      value: 0.5
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 21300000, guid: 3616e3ed2ddccec448568cbe97a11058, type: 3}
     - target: {fileID: 4566863823841110070, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Color.b
       value: 0.66
