@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using UnityEngine;
 
 // 게임 진행 저장. 나중에 더한 항목이 예전 저장 파일에 없으면 여기 적힌 처음 값이 쓰인다.
@@ -29,8 +30,19 @@ public class SaveData
         // 쓰다가 꺼져도 원래 저장이 망가지지 않게, 다 쓴 뒤에 바꿔치기한다
         string temp = FilePath + ".tmp";
         File.WriteAllText(temp, JsonUtility.ToJson(this));
-        if (File.Exists(FilePath)) File.Replace(temp, FilePath, null);
-        else File.Move(temp, FilePath);
+        for (int left = 10; ; left--)
+        {
+            try
+            {
+                if (File.Exists(FilePath)) File.Replace(temp, FilePath, null);
+                else File.Move(temp, FilePath);
+                return;
+            }
+            catch (Exception e) when (left > 0 && (e is IOException || e is UnauthorizedAccessException))
+            {
+                Thread.Sleep(50); // 백신 같은 다른 프로그램이 파일을 잠깐 붙잡고 있을 때
+            }
+        }
     }
 
     public string NextAutoName(Role role) => $"{Skills.RoleNames[(int)role]} {madeByRole[(int)role] + 1}호";
