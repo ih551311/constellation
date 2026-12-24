@@ -67,7 +67,8 @@ public static class BattleSceneBuilder
         if (battle.fairyPrefab == null) battle.fairyPrefab = GetOrBuildUnit("BattleFairy", true);
         if (battle.enemyPrefab == null) battle.enemyPrefab = GetOrBuildUnit("Enemy", false);
 
-        if (battle.progress == null) battle.progress = BuildProgress();
+        if (battle.result == null) BuildUI(battle);
+        SpaceSceneBuilder.AddEventSystem();
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         SpaceSceneBuilder.AddToBuild(ScenePath);
@@ -140,12 +141,28 @@ public static class BattleSceneBuilder
         }
     }
 
-    static Text BuildProgress()
+    static void BuildUI(Battle battle)
     {
-        var canvas = SpaceSceneBuilder.NewCanvas("Battle UI");
-        var tag = SpaceSceneBuilder.PaperTag("Progress", canvas.transform, new Vector2(-740f, 470f), "");
-        return tag.GetComponentInChildren<Text>();
+        var canvas = SpaceSceneBuilder.NewCanvas("Battle UI").transform;
+        battle.progress = SpaceSceneBuilder.PaperTag("Progress", canvas, new Vector2(-740f, 470f), "").GetComponentInChildren<Text>();
+        battle.retreat = SpaceSceneBuilder.PushButton("Retreat", canvas, new Vector2(815f, 470f), "후퇴");
+        ((RectTransform)battle.retreat.transform).sizeDelta = new Vector2(230f, 72f);
+
+        var page = SpaceSceneBuilder.Drawing("Result", canvas, "Page", Vector2.zero, new Vector2(860f, 1000f), Color.white);
+        page.localRotation = Quaternion.Euler(0f, 0f, 0.8f);
+        battle.result = page.gameObject;
+        battle.resultTitle = Line(page, "", 300f, 60, SpaceSceneBuilder.StampRed);
+        battle.resultReached = Line(page, "", 210f, 36, SpaceSceneBuilder.Ink);
+        Line(page, "돌아온 요정", 95f, 30, SpaceSceneBuilder.FadedInk);
+        battle.resultKept = Line(page, "", 30f, 38, SpaceSceneBuilder.Ink);
+        Line(page, "사라진 요정", -95f, 30, SpaceSceneBuilder.FadedInk);
+        battle.resultLost = Line(page, "", -160f, 38, SpaceSceneBuilder.Ink);
+        battle.again = SpaceSceneBuilder.PushButton("Again", page, new Vector2(0f, -340f), "다시 출전");
+        page.gameObject.SetActive(false);
     }
+
+    static Text Line(Transform page, string text, float y, int size, Color color) =>
+        SpaceSceneBuilder.Write(page, text, new Vector2(0f, y), new Vector2(680f, size + 24f), size, color);
 
     // 임시 화살과 별가루: 별과 가는 자루
     static Projectile GetOrBuildShot(string name, float shaft, params Vector3[] stars)

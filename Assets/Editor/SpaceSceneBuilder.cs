@@ -71,11 +71,16 @@ public static partial class SpaceSceneBuilder
             light.transform.localRotation = Quaternion.Euler(30f, 30f, 0f);
         }
 
-        if (Object.FindFirstObjectByType<EventSystem>() == null)
-            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+        AddEventSystem();
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         AddToBuild(ScenePath);
+    }
+
+    public static void AddEventSystem()
+    {
+        if (Object.FindFirstObjectByType<EventSystem>() == null)
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
     }
 
     public static void AddToBuild(string scenePath)
@@ -137,7 +142,7 @@ public static partial class SpaceSceneBuilder
         return editor;
     }
 
-    static Button PushButton(string name, Transform parent, Vector2 position, string text)
+    public static Button PushButton(string name, Transform parent, Vector2 position, string text)
     {
         return PaperTag(name, parent, position, text).gameObject.AddComponent<Button>();
     }

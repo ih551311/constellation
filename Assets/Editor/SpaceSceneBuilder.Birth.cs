@@ -6,9 +6,9 @@ using UnityEngine.UI;
 // 요정 탄생 화면(도감 한 쪽)을 만든다.
 public static partial class SpaceSceneBuilder
 {
-    static readonly Color Ink = new Color(0.29f, 0.18f, 0.09f);
-    static readonly Color FadedInk = new Color(0.29f, 0.18f, 0.09f, 0.5f);
-    static readonly Color StampRed = new Color(0.66f, 0.25f, 0.18f);
+    public static readonly Color Ink = new Color(0.29f, 0.18f, 0.09f);
+    public static readonly Color FadedInk = new Color(0.29f, 0.18f, 0.09f, 0.5f);
+    public static readonly Color StampRed = new Color(0.66f, 0.25f, 0.18f);
 
     static FairyBirth BuildBirthUI(Transform canvas)
     {
@@ -84,7 +84,7 @@ public static partial class SpaceSceneBuilder
         return field;
     }
 
-    static Text Write(Transform parent, string text, Vector2 position, Vector2 area, int size, Color color)
+    public static Text Write(Transform parent, string text, Vector2 position, Vector2 area, int size, Color color)
     {
         var box = new GameObject("Text", typeof(RectTransform)).GetComponent<RectTransform>();
         box.sizeDelta = area + new Vector2(40f, 40f); // Label이 안쪽 여백으로 40을 뺀다
@@ -95,7 +95,7 @@ public static partial class SpaceSceneBuilder
         return label;
     }
 
-    static RectTransform Drawing(string name, Transform parent, string art, Vector2 position, Vector2 size, Color color)
+    public static RectTransform Drawing(string name, Transform parent, string art, Vector2 position, Vector2 size, Color color)
     {
         var box = Box(name, parent, position, size, color);
         var image = box.GetComponent<Image>();

@@ -196,6 +196,32 @@ public class Unit : MonoBehaviour
 
     void Heal(int amount) => SetHealth(Health + amount);
 
+    public void HealRatio(float ratio) => Heal(Mathf.CeilToInt(maxHealth * ratio));
+
+    // 쓰러진 요정이 대형의 제자리에서 다시 일어난다
+    public void Revive(Vector3 place, float ratio)
+    {
+        StopAllCoroutines();
+        transform.SetPositionAndRotation(place, Quaternion.Euler(0f, 90f, 0f));
+        SetForward(0f);
+        body.localRotation = Quaternion.identity;
+        agent.enabled = true;
+        healthBar.gameObject.SetActive(true);
+        HealRatio(ratio);
+        enabled = true;
+        StartCoroutine(Rise());
+    }
+
+    IEnumerator Rise()
+    {
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.4f)
+        {
+            body.localScale = Vector3.one * Mathf.Sin(t * Mathf.PI * 0.5f);
+            yield return null;
+        }
+        body.localScale = Vector3.one;
+    }
+
     void SetHealth(int value)
     {
         Health = Mathf.Clamp(value, 0, maxHealth);

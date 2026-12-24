@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // 묶음 하나를 진행한다. 대형을 갖춰 걸어가고, 적 무리를 만나 싸우기를 되풀이한다.
@@ -13,17 +14,30 @@ public class Battle : MonoBehaviour
     static readonly float[] RoleDepth = { 0f, -1f, -2.3f, -3.5f };
     const float WaveGap = 8f;       // 웨이브마다 앞으로 걸어가는 거리
     const float EnemyDistance = 12f;
+    const float WaveHeal = 0.15f;   // 웨이브를 끝낼 때마다 회복하는 체력 비율 (임시 값)
+    const float ReviveHealth = 0.3f; // 다시 일어날 때의 체력 비율 (임시 값)
     const float HoverPixels = 70f;  // 1080p 기준
 
     public Unit fairyPrefab;
     public Unit enemyPrefab;
     public Text progress;
+    public Button retreat;
+    public GameObject result;
+    public Text resultTitle;
+    public Text resultReached;
+    public Text resultKept;
+    public Text resultLost;
+    public Button again;
 
+    SaveData save;
+    int stage;
     readonly List<Unit> team = new List<Unit>();
+    readonly Dictionary<Unit, FairyData> fairyOf = new Dictionary<Unit, FairyData>();
     readonly Dictionary<Unit, Vector3> formation = new Dictionary<Unit, Vector3>();
 
     void Start()
     {
+        save = SaveData.Load();
         foreach (var sameRole in TemporaryTeam().GroupBy(f => f.role))
         {
             var fairies = sameRole.ToList();
@@ -34,24 +48,34 @@ public class Battle : MonoBehaviour
                 var unit = Instantiate(fairyPrefab, place, Quaternion.Euler(0f, 90f, 0f));
                 unit.Setup(fairies[i]);
                 formation[unit] = place;
+                fairyOf[unit] = fairies[i];
                 team.Add(unit);
             }
         }
+        retreat.onClick.AddListener(Retreat);
+        again.onClick.AddListener(Restart);
         StartCoroutine(Advance());
     }
 
     // 출전 편성(11번)이 생기기 전까지: 역할마다 마지막에 만든 요정이 나가고, 없는 역할은 시험용 요정이 채운다
-    static IEnumerable<FairyData> TemporaryTeam()
+    IEnumerable<FairyData> TemporaryTeam()
     {
-        var saved = SaveData.Load().fairies;
         foreach (Role role in Enum.GetValues(typeof(Role)))
-            yield return saved.LastOrDefault(f => f.role == role) ?? FairyData.Roll(new StarPhoto(), role);
+        {
+            var fairy = save.fairies.LastOrDefault(f => f.role == role);
+            if (fairy == null)
+            {
+                fairy = FairyData.Roll(new StarPhoto(), role);
+                fairy.name = "시험용 " + Skills.RoleNames[(int)role];
+            }
+            yield return fairy;
+        }
     }
 
     IEnumerator Advance()
     {
         float front = 0f;
-        for (int stage = 1; stage <= Stages.Count; stage++)
+        for (stage = 1; stage <= Stages.Count; stage++)
         {
             for (int wave = 1; wave <= Stages.WaveCount(stage); wave++)
             {
@@ -60,11 +84,61 @@ public class Battle : MonoBehaviour
                 yield return March(front);
                 Spawn(Stages.Enemies(stage, wave), stage, front + EnemyDistance);
                 yield return null; // 적이 목록에 들어갈 때까지
-                while (Unit.Alive(false).Any()) yield return null;
-                if (!Unit.Alive(true).Any()) yield break;
+                while (Unit.Alive(false).Any() && Unit.Alive(true).Any()) yield return null;
+
+                if (!Unit.Alive(true).Any())
+                {
+                    retreat.interactable = false;
+                    yield return new WaitForSeconds(1.2f); // 마지막 요정이 쓰러지는 것을 보여준다
+                    Finish("모두 쓰러졌어요", team);
+                    yield break;
+                }
+                foreach (var unit in Unit.Alive(true)) unit.HealRatio(WaveHeal);
             }
+
+            foreach (var unit in team.Where(u => !u.enabled))
+                unit.Revive(formation[unit] + Vector3.right * front, ReviveHealth);
         }
-        progress.text = "첫째 묶음 끝"; // 승리 화면은 9번에서 만든다
+
+        stage = Stages.Count;
+        retreat.interactable = false;
+        yield return new WaitForSeconds(1.2f);
+        Finish("첫째 묶음을 깼어요", Enumerable.Empty<Unit>());
+    }
+
+    // 살아 있는 요정은 지키고, 그때 쓰러져 있던 요정은 사라진다
+    void Retreat()
+    {
+        StopAllCoroutines();
+        Finish("후퇴했어요", team.Where(u => !u.enabled));
+    }
+
+    void Finish(string title, IEnumerable<Unit> lostUnits)
+    {
+        Time.timeScale = 0f;
+        var lost = lostUnits.Select(u => fairyOf[u]).ToList();
+        var kept = team.Select(u => fairyOf[u]).Except(lost);
+        if (save.fairies.RemoveAll(lost.Contains) > 0) save.Save();
+
+        progress.transform.parent.gameObject.SetActive(false);
+        retreat.gameObject.SetActive(false);
+        resultTitle.text = title;
+        resultReached.text = $"스테이지 {stage}까지 갔어요";
+        resultKept.text = Names(kept);
+        resultLost.text = Names(lost);
+        result.SetActive(true);
+    }
+
+    static string Names(IEnumerable<FairyData> fairies)
+    {
+        string names = string.Join(", ", fairies.Select(f => f.name));
+        return names == "" ? "없어요" : names;
+    }
+
+    static void Restart()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
     // 다음 자리로 걸어가며 대형을 다시 갖춘다
@@ -91,7 +165,7 @@ public class Battle : MonoBehaviour
 
     void Update()
     {
-        if (Mouse.current == null) return;
+        if (Mouse.current == null || result.activeSelf) return;
         Vector2 cursor = Mouse.current.position.ReadValue();
         float reach = HoverPixels * Screen.height / 1080f;
         float Gap(Unit u) => Vector2.Distance(cursor, Camera.main.WorldToScreenPoint(u.Center));
