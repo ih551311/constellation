@@ -94,8 +94,8 @@ public class FairiesPage : MenuPage
         constellationName.text = chosen.constellationName;
         role.text = $"{Skills.RoleNames[(int)chosen.role]}, {skill.name}";
         description.text = skill.description;
-        health.Show(chosen.Health, chosen.healthLevel, Data.coins);
-        attack.Show(chosen.Attack, chosen.attackLevel, Data.coins);
+        health.Show(chosen.Health, chosen.HealthGain, chosen.healthLevel, Data.coins);
+        attack.Show(chosen.Attack, chosen.AttackGain, chosen.attackLevel, Data.coins);
         releaseLabel.SetActive(!askRelease);
         releaseSureLabel.SetActive(askRelease);
         reroll.Show(Economy.RerollGems, Data.gems >= Economy.RerollGems);

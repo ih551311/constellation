@@ -18,8 +18,12 @@ public class FairyData
     public int lineColor; // Ui.LineColors의 번호
 
     // 강화까지 더한 수치. health와 attack은 태어날 때의 수치 그대로 둔다
-    public int Health => UnityEngine.Mathf.RoundToInt(health * (1f + Economy.LevelBonus * healthLevel));
-    public int Attack => UnityEngine.Mathf.RoundToInt(attack * (1f + Economy.LevelBonus * attackLevel));
+    public int Health => Grown(health, healthLevel);
+    public int Attack => Grown(attack, attackLevel);
+    public int HealthGain => Grown(health, healthLevel + 1) - Health; // 한 번 더 강화하면 늘어나는 양
+    public int AttackGain => Grown(attack, attackLevel + 1) - Attack;
+
+    static int Grown(int born, int level) => UnityEngine.Mathf.RoundToInt(born * (1f + Economy.LevelBonus * level));
 
     // 임시 값: 등급 확률과 배수. 확률은 사용자와 정했고 숫자 맞추기는 21번에서 한다
     static readonly int[] GradePercent = { 40, 30, 18, 9, 3 };

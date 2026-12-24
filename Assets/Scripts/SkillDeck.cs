@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
@@ -28,6 +29,8 @@ public class SkillDeck : MonoBehaviour
     public Card[] cards;
     public Image[] costStars;
     public Text costNumber;
+    public GameObject hint; // 마우스를 올린 카드의 설명
+    public Text hintText;
     public Sprite[] drawings; // 그림 이름이 스킬 id와 같다
 
     float cost = StartCost;
@@ -50,6 +53,11 @@ public class SkillDeck : MonoBehaviour
             if (card.skill == null) Deal(card);
             Refresh(card);
         }
+
+        var pointed = Time.timeScale == 0f || Mouse.current == null ? null : cards.FirstOrDefault(c => c.skill != null
+            && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)c.button.transform, Mouse.current.position.ReadValue()));
+        hint.SetActive(pointed != null);
+        if (pointed != null) hintText.text = pointed.skill.description;
     }
 
     // 살아 있는 요정의 스킬 중, 손에 없는 것을 하나 뽑는다. 같은 스킬은 한 장으로 합쳐진다

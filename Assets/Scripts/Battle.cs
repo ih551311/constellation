@@ -21,6 +21,8 @@ public class Battle : MonoBehaviour
     const float ReviveHealth = 0.3f; // 다시 일어날 때의 체력 비율 (임시 값)
     const float HoverPixels = 70f;  // 1080p 기준
 
+    const float RetreatSeconds = 3f; // 이 안에 한 번 더 눌러야 후퇴한다
+
     public static int[] squad; // 출전 편성에서 고른 요정의 번호
     public static int[] guarded = new int[0]; // 보석으로 지키기로 한 요정의 번호
     public static bool bossFell;
@@ -33,6 +35,11 @@ public class Battle : MonoBehaviour
     public GameObject progressPanel; // 결과가 나오면 숨긴다
     public GameObject coinPanel;
     public Button retreat;
+    public GameObject retreatLabel;
+    public GameObject retreatSureLabel;
+    public Button pause;
+    public GameObject pausePanel;
+    public Button resume;
     public SkillDeck deck;
     public GameObject result;
     public Text resultTitle;
@@ -48,6 +55,7 @@ public class Battle : MonoBehaviour
     bool clean = true; // 아직 아무도 쓰러지지 않았다
     SaveData save;
     int stage;
+    float retreatUntil; // 이때까지 한 번 더 누르면 후퇴한다
     readonly List<Unit> team = new List<Unit>();
     readonly Dictionary<Unit, FairyData> fairyOf = new Dictionary<Unit, FairyData>();
 
@@ -57,6 +65,7 @@ public class Battle : MonoBehaviour
         earned = 0;
         bossFell = false;
         result.SetActive(false); // 에디터에서 켜 둔 채 저장했어도
+        Pause(false);
         foreach (var sameRole in Team().GroupBy(f => f.role))
         {
             var fairies = sameRole.ToList();
@@ -71,6 +80,8 @@ public class Battle : MonoBehaviour
             }
         }
         retreat.onClick.AddListener(Retreat);
+        pause.onClick.AddListener(() => Pause(true));
+        resume.onClick.AddListener(() => Pause(false));
         again.onClick.AddListener(() => MainMenu.Open(MainMenu.Page.Squad));
         lobby.onClick.AddListener(() => MainMenu.Open(MainMenu.Page.Lobby));
         StartCoroutine(Advance());
@@ -135,8 +146,19 @@ public class Battle : MonoBehaviour
     // 살아 있는 요정은 지키고, 그때 쓰러져 있던 요정은 사라진다
     void Retreat()
     {
+        if (Time.time >= retreatUntil)
+        {
+            retreatUntil = Time.time + RetreatSeconds;
+            return;
+        }
         StopAllCoroutines();
         Finish("후퇴했어요", team.Where(u => !u.enabled));
+    }
+
+    void Pause(bool on)
+    {
+        pausePanel.SetActive(on);
+        Time.timeScale = on ? 0f : 1f;
     }
 
     void Finish(string title, IEnumerable<Unit> lostUnits)
@@ -153,6 +175,8 @@ public class Battle : MonoBehaviour
         coinPanel.SetActive(false);
         resultCoins.text = earned.ToString("N0");
         retreat.gameObject.SetActive(false);
+        pause.gameObject.SetActive(false);
+        pausePanel.SetActive(false); // 끝나는 순간에 멈췄더라도
         deck.gameObject.SetActive(false);
         resultTitle.text = title;
         resultReached.text = $"스테이지 {stage}까지 갔어요";
@@ -200,7 +224,12 @@ public class Battle : MonoBehaviour
     void Update()
     {
         coinCount.text = earned.ToString("N0");
-        if (Mouse.current == null || result.activeSelf) return;
+        if (result.activeSelf) return;
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Pause(!pausePanel.activeSelf);
+        bool sure = Time.time < retreatUntil;
+        retreatLabel.SetActive(!sure);
+        retreatSureLabel.SetActive(sure);
+        if (Mouse.current == null || pausePanel.activeSelf) return;
         Vector2 cursor = Mouse.current.position.ReadValue();
         float reach = HoverPixels * Screen.height / 1080f;
         float Gap(Unit u) => Vector2.Distance(cursor, Camera.main.WorldToScreenPoint(u.Center));
