@@ -10,6 +10,7 @@ public class StarCamera : MonoBehaviour
     public GameObject shutter;
     public ConstellationEditor editor;
     public GameObject fairyPrefab;
+    public FairyBirth birth;
 
     void Start()
     {
@@ -27,7 +28,7 @@ public class StarCamera : MonoBehaviour
     void Shoot()
     {
         var cam = look.GetComponent<Camera>();
-        var shot = new StarPhoto();
+        var shot = new StarPhoto { seed = Random.Range(int.MinValue, int.MaxValue) };
         foreach (var star in sky.Positions)
         {
             Vector3 screen = cam.WorldToScreenPoint(star);
@@ -55,11 +56,11 @@ public class StarCamera : MonoBehaviour
         editor.gameObject.SetActive(false);
         frame.gameObject.SetActive(false);
 
-        // 어디를 보고 있든, 확대했든 화면 가운데에 같은 크기로 나오게 한다
+        // 어디를 보고 있든, 확대했든 화면 왼쪽에 같은 크기로 나오게 한다
         look.GetComponent<Camera>().fieldOfView = 60f;
         var fairy = Instantiate(fairyPrefab, look.transform);
-        fairy.transform.localPosition = new Vector3(0f, -1.4f, 5f);
+        fairy.transform.localPosition = new Vector3(-2.3f, -1.4f, 5f);
         fairy.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-        fairy.GetComponentInChildren<ConstellationView>().Draw(shot);
+        birth.Open(shot, fairy);
     }
 }

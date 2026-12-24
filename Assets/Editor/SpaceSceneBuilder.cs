@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // 우주 씬을 만든다. 이미 있으면 열어서 빠진 것만 채운다.
-public static class SpaceSceneBuilder
+public static partial class SpaceSceneBuilder
 {
     const string ScenePath = "Assets/Scenes/Space.unity";
 
@@ -60,6 +60,8 @@ public static class SpaceSceneBuilder
         if (starCamera == null) starCamera = BuildCameraUI(look, sky);
         if (starCamera.fairyPrefab == null) starCamera.fairyPrefab = FairyPrefabBuilder.GetOrBuild();
 
+        if (starCamera.birth == null) starCamera.birth = BuildBirthUI(starCamera.transform);
+
         if (Object.FindFirstObjectByType<Light>() == null)
         {
             // 카메라에 붙여서, 어디를 보고 있든 요정이 앞에서 빛을 받게 한다
@@ -103,8 +105,9 @@ public static class SpaceSceneBuilder
         Box("Left", frame, new Vector2(-FrameSize.x / 2f, 0f), new Vector2(4f, FrameSize.y), Cream);
         Box("Right", frame, new Vector2(FrameSize.x / 2f, 0f), new Vector2(4f, FrameSize.y), Cream);
 
-        var shutter = Box("Shutter", canvas.transform, new Vector2(0f, -445f), new Vector2(380f, 80f), Cream);
-        Label(shutter, "촬영 (필름 1개 사용)", 32, Night);
+        var shutter = Box("Shutter", canvas.transform, new Vector2(0f, -445f), new Vector2(380f, 84f), Color.white);
+        shutter.GetComponent<Image>().sprite = Art("Tag");
+        Label(shutter, "촬영 (필름 1개 사용)", 32, Ink);
 
         var starCamera = canvas.GetComponent<StarCamera>();
         starCamera.look = look;
@@ -136,8 +139,9 @@ public static class SpaceSceneBuilder
 
     static Button PushButton(string name, Transform parent, Vector2 position, string text)
     {
-        var box = Box(name, parent, position, new Vector2(360f, 80f), Cream);
-        Label(box, text, 32, Night);
+        var box = Box(name, parent, position, new Vector2(380f, 84f), Color.white);
+        box.GetComponent<Image>().sprite = Art("Tag");
+        Label(box, text, 34, Ink);
         return box.gameObject.AddComponent<Button>();
     }
 
@@ -147,7 +151,7 @@ public static class SpaceSceneBuilder
         label.rectTransform.SetParent(box, false);
         label.rectTransform.sizeDelta = box.sizeDelta - new Vector2(40f, 40f);
         label.verticalOverflow = VerticalWrapMode.Overflow;
-        label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/GangwonEduAll-Bold.ttf");
         label.fontSize = size;
         label.alignment = TextAnchor.MiddleCenter;
         label.color = color;

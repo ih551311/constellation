@@ -1,0 +1,43 @@
+using System.Linq;
+
+public enum Role { Tank, Melee, Ranged, Healer }
+
+public class Skill
+{
+    public string id; // 저장 파일에 들어가므로 바꾸지 않는다. 화면에 보이는 이름은 바꿔도 된다
+    public Role role;
+    public string name;
+    public string description;
+}
+
+// 기획서 6.3의 스킬 17종. 실제 효과는 전투를 만들 때 넣는다.
+public static class Skills
+{
+    public static readonly string[] RoleNames = { "탱커", "근접", "원거리", "회복" };
+
+    public static readonly Skill[] All =
+    {
+        New("StarShield", Role.Tank, "별 보호막", "아군 모두가 받는 피해를 줄여요"),
+        New("Taunt", Role.Tank, "시선 끌기", "적들이 이 요정만 노리게 해요"),
+        New("StarWave", Role.Tank, "별 파동", "방패를 내리쳐 적을 밀쳐내요"),
+        New("SturdyStar", Role.Tank, "굳센 별", "자기가 받는 피해를 크게 줄여요"),
+        New("Embrace", Role.Tank, "감싸기", "가장 다친 아군 대신 맞아 줘요"),
+        New("Whirl", Role.Melee, "회전 베기", "한 바퀴 돌며 주변의 적을 베어요"),
+        New("Flurry", Role.Melee, "연속 베기", "잠시 동안 아주 빠르게 베어요"),
+        New("MeteorShower", Role.Ranged, "유성우", "넓은 곳에 별똥별을 떨어뜨려요"),
+        New("StarStrike", Role.Ranged, "별빛 일격", "적 하나를 아주 세게 맞혀요"),
+        New("PiercingLight", Role.Ranged, "꿰뚫는 별빛", "한 줄로 선 적을 모두 꿰뚫어요"),
+        New("RapidStars", Role.Ranged, "별빛 연사", "화살을 빠르게 여러 발 쏴요"),
+        New("StarMark", Role.Ranged, "별 표식", "표식을 남겨 더 아프게 맞게 해요"),
+        New("BurstingStar", Role.Ranged, "터지는 별", "맞은 적 둘레까지 터져요"),
+        New("StardustHeal", Role.Healer, "별가루 치유", "아군 모두의 체력을 채워요"),
+        New("TwinkleCheer", Role.Healer, "반짝 응원", "아군 모두의 공격력을 올려요"),
+        New("DazzlingLight", Role.Healer, "눈부신 빛", "적들을 잠시 멈추게 해요"),
+        New("StarWind", Role.Healer, "별바람", "아군 모두가 더 빨리 공격해요"),
+    };
+
+    public static Skill Find(string id) => All.First(s => s.id == id);
+
+    static Skill New(string id, Role role, string name, string description) =>
+        new Skill { id = id, role = role, name = name, description = description };
+}

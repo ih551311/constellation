@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -12,8 +13,15 @@ public class ConstellationView : MonoBehaviour
     public GameObject starPrefab;
     public Material lineMaterial;
 
-    public void Draw(StarPhoto photo)
+    readonly Dictionary<int, Transform> stars = new Dictionary<int, Transform>();
+    readonly List<LineRenderer> lines = new List<LineRenderer>();
+    StarPhoto photo;
+
+    public IEnumerable<Vector3> StarPositions => stars.Values.Select(s => s.position);
+
+    public void Draw(StarPhoto source)
     {
+        photo = source;
         IEnumerable<int> shown = photo.LinkedStars();
         if (!shown.Any()) shown = Enumerable.Range(0, photo.stars.Count); // 별이 하나뿐인 사진
         if (!shown.Any()) return;
@@ -23,10 +31,12 @@ public class ConstellationView : MonoBehaviour
         var max = new Vector2(points.Max(p => p.x), points.Max(p => p.y));
         float longSide = Mathf.Max(max.x - min.x, max.y - min.y);
         float scale = longSide > 0f ? size / longSide : 1f;
-        Vector3 Place(int star) => (photo.stars[star] - (min + max) / 2f) * scale;
 
         foreach (int star in shown)
-            Instantiate(starPrefab, transform).transform.localPosition = Place(star);
+        {
+            stars[star] = Instantiate(starPrefab, transform).transform;
+            stars[star].localPosition = (photo.stars[star] - (min + max) / 2f) * scale;
+        }
 
         foreach (var link in photo.lines)
         {
@@ -35,8 +45,49 @@ public class ConstellationView : MonoBehaviour
             line.useWorldSpace = false;
             line.sharedMaterial = lineMaterial;
             line.widthMultiplier = lineWidth;
-            line.SetPositions(new[] { Place(link.x), Place(link.y) });
+            line.SetPositions(new[] { stars[link.x].localPosition, stars[link.y].localPosition });
+            lines.Add(line);
         }
+    }
+
+    // 플레이어가 그은 순서대로 다시 그린다
+    public IEnumerator Trace()
+    {
+        Vector3 full = starPrefab.transform.localScale;
+        var lit = new HashSet<int>();
+        foreach (var star in stars.Values) star.localScale = Vector3.zero;
+        foreach (var line in lines) line.enabled = false;
+
+        if (lines.Count == 0)
+            foreach (int star in stars.Keys) yield return Pop(star, full);
+
+        float seconds = Mathf.Min(0.28f, 2.6f / Mathf.Max(1, lines.Count));
+        for (int i = 0; i < lines.Count; i++)
+        {
+            int from = photo.lines[i].x, to = photo.lines[i].y;
+            if (!lit.Contains(from) && lit.Contains(to)) (from, to) = (to, from); // 이미 켜진 별에서 뻗어 나간다
+            if (lit.Add(from)) yield return Pop(from, full);
+
+            Vector3 a = stars[from].localPosition, b = stars[to].localPosition;
+            lines[i].enabled = true;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / seconds)
+            {
+                lines[i].SetPositions(new[] { a, Vector3.Lerp(a, b, 1f - (1f - t) * (1f - t)) });
+                yield return null;
+            }
+            lines[i].SetPositions(new[] { a, b });
+            if (lit.Add(to)) StartCoroutine(Pop(to, full));
+        }
+    }
+
+    IEnumerator Pop(int star, Vector3 full)
+    {
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.16f)
+        {
+            stars[star].localScale = full * (Mathf.Sin(t * Mathf.PI * 0.75f) * 1.42f); // 살짝 커졌다가 제 크기로
+            yield return null;
+        }
+        stars[star].localScale = full;
     }
 
     void LateUpdate() => transform.rotation = Camera.main.transform.rotation;

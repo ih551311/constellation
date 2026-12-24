@@ -1,0 +1,146 @@
+using System.Collections;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+// 별자리에서 요정이 태어나고, 도감 한 쪽에 역할과 이름을 적어 저장한다.
+public class FairyBirth : MonoBehaviour
+{
+    public RectTransform page;
+    public ParticleSystem dust;
+    public Button[] roles;
+    public RectTransform ring;
+    public RectTransform[] stamps;
+    public GameObject abilities;
+    public Text stats;
+    public Text skillName;
+    public Text skillDescription;
+    public InputField fairyName;
+    public InputField constellationName;
+    public Button confirm;
+
+    Vector2 pagePlace;
+    StarPhoto photo;
+    SaveData save;
+    FairyData fairy;
+
+    public void Open(StarPhoto source, GameObject body)
+    {
+        photo = source;
+        save = SaveData.Load();
+        pagePlace = page.anchoredPosition;
+        page.anchoredPosition = pagePlace + Vector2.right * 1200f;
+        gameObject.SetActive(true);
+
+        for (int i = 0; i < roles.Length; i++)
+        {
+            var role = (Role)i;
+            roles[i].onClick.AddListener(() => Choose(role));
+        }
+        confirm.onClick.AddListener(Confirm);
+        StartCoroutine(BeBorn(body.GetComponentInChildren<ConstellationView>(), body.transform.Find("Body")));
+    }
+
+    IEnumerator BeBorn(ConstellationView view, Transform body)
+    {
+        Vector3 full = body.localScale;
+        body.localScale = Vector3.zero;
+        view.Draw(photo);
+        yield return view.Trace();
+        yield return new WaitForSeconds(0.25f);
+        yield return ShedDust(view, body);
+
+        // 별가루가 모인 자리에서 말랑하게 부풀어 오른다
+        for (float t = 0f; t < 0.9f; t += Time.deltaTime)
+        {
+            float tall = 1f - Mathf.Exp(-6f * t) * Mathf.Cos(15f * t);
+            float wide = Mathf.Min(1f, t * 7f) * (1f + (1f - tall) * 0.45f);
+            body.localScale = Vector3.Scale(full, new Vector3(wide, tall, wide));
+            yield return null;
+        }
+        body.localScale = full;
+
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.45f)
+        {
+            page.anchoredPosition = pagePlace + Vector2.right * (1200f * Mathf.Pow(1f - t, 3f));
+            yield return null;
+        }
+        page.anchoredPosition = pagePlace;
+    }
+
+    IEnumerator ShedDust(ConstellationView view, Transform body)
+    {
+        var sources = view.StarPositions.ToArray();
+        for (float t = 0f; t < 0.7f; t += 0.04f)
+        {
+            foreach (var source in sources)
+            {
+                float life = Random.Range(0.6f, 0.95f);
+                Vector3 from = source + Random.insideUnitSphere * 0.05f;
+                Vector3 to = body.position + Random.insideUnitSphere * 0.12f;
+                dust.Emit(new ParticleSystem.EmitParams
+                {
+                    position = from,
+                    velocity = (to - from) / life,
+                    startLifetime = life,
+                    startSize = Random.Range(0.025f, 0.07f),
+                    startColor = Color.Lerp(new Color(1f, 0.82f, 0.4f), new Color(1f, 0.96f, 0.84f), Random.value),
+                }, 1);
+            }
+            yield return new WaitForSeconds(0.04f);
+        }
+        yield return new WaitForSeconds(0.15f);
+    }
+
+    void Choose(Role role)
+    {
+        bool first = fairy == null;
+        fairy = FairyData.Roll(photo, role);
+
+        ring.gameObject.SetActive(true);
+        ring.anchoredPosition = ((RectTransform)roles[(int)role].transform).anchoredPosition;
+        var skill = Skills.Find(fairy.skill);
+        stats.text = $"체력 {fairy.health}     공격력 {fairy.attack}";
+        skillName.text = skill.name;
+        skillDescription.text = skill.description;
+        ((Text)fairyName.placeholder).text = save.NextAutoName(role);
+
+        if (first) StartCoroutine(StampGrade()); // 등급은 역할을 바꿔도 그대로라서 한 번만 찍는다
+    }
+
+    // 등급만큼 별 도장을 찍는다. 뒤로 갈수록 뜸을 들인다
+    IEnumerator StampGrade()
+    {
+        for (int i = 0; i < fairy.grade; i++)
+        {
+            yield return new WaitForSeconds(0.25f + 0.12f * i);
+            var stamp = stamps[i];
+            stamp.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-14f, 14f));
+            stamp.gameObject.SetActive(true);
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.1f)
+            {
+                stamp.localScale = Vector3.one * Mathf.Lerp(1.9f, 1f, t * t);
+                yield return null;
+            }
+            stamp.localScale = Vector3.one;
+
+            // 도장이 닿는 순간 종이가 살짝 밀린다
+            page.anchoredPosition = pagePlace + new Vector2(Random.Range(-2f, 2f), -5f);
+            yield return new WaitForSeconds(0.05f);
+            page.anchoredPosition = pagePlace;
+        }
+        yield return new WaitForSeconds(0.35f);
+        abilities.SetActive(true);
+    }
+
+    void Confirm()
+    {
+        fairy.name = fairyName.text.Trim();
+        fairy.constellationName = constellationName.text.Trim();
+        save.Add(fairy);
+        save.Save();
+        StarPhoto.Delete();
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name); // 로비(11번)가 생기면 로비로 보낸다
+    }
+}

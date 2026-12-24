@@ -14,6 +14,9 @@ public class StarPhoto
     // 선 하나가 잇는 두 별의 번호. 그은 순서대로 쌓인다
     public List<Vector2Int> lines = new List<Vector2Int>();
 
+    // 요정 능력을 뽑는 씨앗. 찍는 순간 정해진다
+    public int seed;
+
     static string FilePath => Path.Combine(Application.persistentDataPath, "photo.json");
 
     public void Save() => File.WriteAllText(FilePath, JsonUtility.ToJson(this));
