@@ -12,7 +12,8 @@ public class Battle : MonoBehaviour
     // 탱커, 근접, 원거리, 회복이 서는 앞뒤 자리 (임시 값)
     static readonly float[] RoleDepth = { 0f, -1f, -2.3f, -3.5f };
     public const float WaveGap = 8f;       // 웨이브마다 앞으로 걸어가는 거리
-    const float EnemyDistance = 12f;
+    const float EnemyDistance = 7f; // 요정이 다음 자리에 닿을 때쯤 적이 이만큼 앞까지 와 있다
+    const float MarchSeconds = 2.4f; // 다음 자리까지 걸어가는 데 걸리는 시간
     const float WaveHeal = 0.15f;   // 웨이브를 끝낼 때마다 회복하는 체력 비율 (임시 값)
     const float ReviveHealth = 0.3f; // 다시 일어날 때의 체력 비율 (임시 값)
     const float HoverPixels = 70f;  // 1080p 기준
@@ -97,8 +98,8 @@ public class Battle : MonoBehaviour
             {
                 progress.text = $"스테이지 {stage}    " + (Stages.HasBoss(stage, wave) ? "보스" : $"{wave} / {Stages.WaveCount(stage)}");
                 front += WaveGap;
-                yield return March(front);
-                Spawn(Stages.Enemies(stage, wave), stage, front + EnemyDistance);
+                foreach (var unit in team) unit.Rally = formation[unit] + Vector3.right * front;
+                Spawn(Stages.Enemies(stage, wave), stage, front + EnemyDistance); // 걸어가는 동안 적도 다가온다
                 yield return null; // 적이 목록에 들어갈 때까지
                 while (Unit.Alive(false).Any() && Unit.Alive(true).Any()) yield return null;
 
@@ -164,16 +165,6 @@ public class Battle : MonoBehaviour
         return names == "" ? "없어요" : names;
     }
 
-    // 다음 자리로 걸어가며 대형을 다시 갖춘다
-    IEnumerator March(float front)
-    {
-        foreach (var unit in team) unit.Rally = formation[unit] + Vector3.right * front;
-
-        float giveUp = Time.time + 8f; // 회복하느라 늦는 요정을 끝없이 기다리지 않는다
-        while (Time.time < giveUp && Unit.Alive(true).Any(u => Vector3.Distance(u.transform.position, u.Rally) > 0.8f))
-            yield return null;
-    }
-
     void Spawn(EnemyKind[] kinds, int stage, float x)
     {
         // 단단한 적과 근접형이 앞, 원거리형이 뒤에 오도록 세운다
@@ -181,7 +172,7 @@ public class Battle : MonoBehaviour
         for (int i = 0; i < order.Length; i++)
         {
             int row = i / 3, inRow = Mathf.Min(3, order.Length - row * 3);
-            var place = new Vector3(x + row * 1.8f, 0f, (i % 3 - (inRow - 1) / 2f) * 1.9f);
+            var place = new Vector3(x + row * 1.8f + Unit.Speed(order[i]) * MarchSeconds, 0f, (i % 3 - (inRow - 1) / 2f) * 1.9f);
             Instantiate(order[i] == EnemyKind.Boss ? bossPrefab : enemyPrefab, place, Quaternion.Euler(0f, -90f, 0f)).Setup(order[i], Stages.Power(stage));
         }
     }
