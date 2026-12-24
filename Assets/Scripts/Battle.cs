@@ -11,7 +11,7 @@ public class Battle : MonoBehaviour
 {
     // 탱커, 근접, 원거리, 회복이 서는 앞뒤 자리 (임시 값)
     static readonly float[] RoleDepth = { 0f, -1f, -2.3f, -3.5f };
-    const float WaveGap = 8f;       // 웨이브마다 앞으로 걸어가는 거리
+    public const float WaveGap = 8f;       // 웨이브마다 앞으로 걸어가는 거리
     const float EnemyDistance = 12f;
     const float WaveHeal = 0.15f;   // 웨이브를 끝낼 때마다 회복하는 체력 비율 (임시 값)
     const float ReviveHealth = 0.3f; // 다시 일어날 때의 체력 비율 (임시 값)

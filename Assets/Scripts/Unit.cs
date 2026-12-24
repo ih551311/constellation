@@ -16,6 +16,7 @@ public partial class Unit : MonoBehaviour
     const float TankBlock = 0.7f; // 탱커는 방패로 막아 피해를 이만큼만 받는다
     const float TankPush = 0.8f;
     const float HealPower = 2f; // 회복량 = 공격력의 몇 배
+    const float ChargeRange = 7f; // 탱커와 근접은 적이 이만큼 다가올 때까지 엄폐물 뒤에서 기다린다
     const float HealBelow = 0.85f; // 살짝 다친 것은 두고 공격한다. 혼자 출전해도 이길 수 있게
 
     // 순서는 근접형, 원거리형, 빠른 적, 단단한 적, 보스
@@ -112,6 +113,13 @@ public partial class Unit : MonoBehaviour
 
         if (Distance(target) > range)
         {
+            if (isFairy && WaitInCover(target)) return;
+            if (isFairy && shoots && Cover.FindSpot(transform.position, target.transform.position, range * 0.95f, out var spot))
+            {
+                agent.stoppingDistance = 0.1f;
+                agent.SetDestination(spot);
+                return;
+            }
             agent.stoppingDistance = range * 0.9f;
             agent.SetDestination(target.transform.position);
             return;
@@ -127,6 +135,9 @@ public partial class Unit : MonoBehaviour
         nextAttack = Time.time + Interval;
         StartCoroutine(shoots ? Shoot(target) : Strike(target));
     }
+
+    bool WaitInCover(Unit target) =>
+        !target.isFairy && Distance(target) > ChargeRange && Vector3.Distance(transform.position, Rally) < 0.8f;
 
     void LateUpdate() => healthBar.rotation = Camera.main.transform.rotation;
 
@@ -149,7 +160,7 @@ public partial class Unit : MonoBehaviour
         if (target != null && target.enabled)
         {
             if (IsTank) target.Push((target.transform.position - transform.position).normalized * TankPush);
-            target.TakeDamage(Power);
+            target.TakeDamage(Power, this);
         }
         yield return Slide(0.5f, 0f, 0.2f);
     }
@@ -160,7 +171,7 @@ public partial class Unit : MonoBehaviour
         yield return Slide(0f, -0.2f, 0.18f);
         var shot = Instantiate(IsHealer ? stardust : arrow, Center + transform.forward * 0.3f, transform.rotation);
         if (target.isFairy == isFairy) shot.Launch(target, u => u.Heal(Mathf.RoundToInt(Power * HealPower)));
-        else shot.Launch(target, u => u.TakeDamage(Power));
+        else shot.Launch(target, u => u.TakeDamage(Power, this));
         yield return Slide(-0.2f, 0f, 0.15f);
     }
 
@@ -190,8 +201,9 @@ public partial class Unit : MonoBehaviour
         }
     }
 
-    void TakeDamage(int damage)
+    void TakeDamage(int damage, Unit from = null)
     {
+        if (isFairy && from != null && Cover.Between(transform.position, from.transform.position)) damage = Mathf.CeilToInt(damage * Cover.DamageTaken);
         if (IsTank) damage = Mathf.CeilToInt(damage * TankBlock);
         if (Time.time < shieldUntil) damage = Mathf.CeilToInt(damage * ShieldTaken);
         SetHealth(Health - damage);

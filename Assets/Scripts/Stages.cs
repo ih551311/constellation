@@ -23,6 +23,8 @@ public static class Stages
 
     public static int Count => waves.Length;
 
+    public static int TotalWaves => waves.Sum(stage => stage.Length);
+
     public static int WaveCount(int stage) => waves[stage - 1].Length;
 
     public static EnemyKind[] Enemies(int stage, int wave) =>

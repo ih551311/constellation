@@ -64,6 +64,8 @@ public static class BattleSceneBuilder
             BuildClouds(ground.transform);
         }
 
+        if (Object.FindFirstObjectByType<Cover>() == null) BuildCovers();
+
         var battle = Object.FindFirstObjectByType<Battle>();
         if (battle == null) battle = new GameObject("Battle", typeof(Battle)).GetComponent<Battle>();
         if (battle.fairyPrefab == null) battle.fairyPrefab = GetOrBuildUnit("BattleFairy", true);
@@ -145,6 +147,38 @@ public static class BattleSceneBuilder
                 float size = Between(0.9f, 1.9f);
                 puff.position = new Vector3(x + i * 0.8f, 0f, z + Between(-0.4f, 0.4f));
                 puff.localScale = new Vector3(size * 1.3f, size * 0.7f, size);
+            }
+        }
+    }
+
+    // 임시 엄폐물: 웨이브마다 싸우는 자리 앞에 낮은 돌담을 놓는다. 앞줄은 탱커와 근접, 뒷줄은 원거리와 회복이 쓴다.
+    // 쉬는 자리가 담 사이 틈을 막지 않도록 줄을 엇갈리게 둔다
+    static void BuildCovers()
+    {
+        var covers = new GameObject("Covers").transform;
+        var stone = Paint("Stone", new Color(0.62f, 0.55f, 0.5f));
+        var random = new System.Random(5);
+        float Between(float a, float b) => a + (b - a) * (float)random.NextDouble();
+        for (int wave = 1; wave <= Stages.TotalWaves; wave++)
+        {
+            float front = wave * Battle.WaveGap;
+            foreach (var place in new[] { new Vector2(1f, -1.5f), new Vector2(1f, 1.5f), new Vector2(-1.6f, -3f), new Vector2(-1.6f, 0f), new Vector2(-1.6f, 3f) })
+            {
+                var cover = new GameObject("Cover", typeof(Cover), typeof(NavMeshObstacle));
+                cover.transform.SetParent(covers, false);
+                cover.transform.position = new Vector3(front + place.x, 0f, place.y);
+                var obstacle = cover.GetComponent<NavMeshObstacle>();
+                obstacle.center = Vector3.up * 0.3f;
+                obstacle.size = new Vector3(0.6f, 0.6f, 1.4f);
+                obstacle.carving = true;
+                for (int i = 0; i < 3; i++)
+                {
+                    var block = FairyPrefabBuilder.Shape(PrimitiveType.Cube, "Block", stone, cover.transform).transform;
+                    float height = Between(0.4f, 0.62f);
+                    block.localPosition = new Vector3(Between(-0.06f, 0.06f), height * 0.5f, (i - 1) * 0.55f);
+                    block.localRotation = Quaternion.Euler(0f, Between(-9f, 9f), 0f);
+                    block.localScale = new Vector3(Between(0.45f, 0.58f), height, 0.52f);
+                }
             }
         }
     }
