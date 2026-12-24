@@ -20,7 +20,7 @@ public static class FairyDataCheck
             Debug.Assert(Mathf.Abs(percent - expected[grade - 1]) < 1f, $"{grade}등급이 {percent}%로 나옵니다.");
         }
         Debug.Assert(fairies.All(f => Skills.Find(f.skill).role == f.role), "역할에 맞지 않는 스킬이 나왔습니다.");
-        Debug.Assert(fairies.Select(f => f.skill).Distinct().Count() == 17, "나오지 않는 스킬이 있습니다.");
+        Debug.Assert(fairies.Select(f => f.skill).Distinct().Count() == Skills.All.Count(s => s.ready), "나오지 않는 스킬이 있거나, 아직 없는 스킬이 나왔습니다.");
 
         var photo = new StarPhoto { seed = 7 };
         Debug.Assert(JsonUtility.ToJson(FairyData.Roll(photo, Role.Tank)) == JsonUtility.ToJson(FairyData.Roll(photo, Role.Tank)), "같은 사진인데 능력이 바뀝니다.");

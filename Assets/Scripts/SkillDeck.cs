@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+using Random = UnityEngine.Random;
+
+// 시간이 지나면 차는 팀 공용 코스트와, 손에 든 스킬 카드 3장.
+public class SkillDeck : MonoBehaviour
+{
+    [Serializable]
+    public class Card
+    {
+        public Button button;
+        public CanvasGroup look;
+        public Image blot;
+        public Image drawing;
+        public Text cost;
+        public Text skillName;
+        public Text owner;
+        [NonSerialized] public Skill skill;
+    }
+
+    // 임시 값: 21번에서 맞춘다
+    const float MaxCost = 10f;
+    const float SecondsPerCost = 1.8f;
+    const float StartCost = 3f;
+
+    public Card[] cards;
+    public Image[] costStars;
+    public Text costNumber;
+    public Sprite[] drawings; // 그림 이름이 스킬 id와 같다
+
+    float cost = StartCost;
+    Skill lastUsed;
+
+    void Start()
+    {
+        foreach (var card in cards) card.button.onClick.AddListener(() => Use(card));
+    }
+
+    void Update()
+    {
+        cost = Mathf.Min(MaxCost, cost + Time.deltaTime / SecondsPerCost);
+        costNumber.text = Mathf.FloorToInt(cost).ToString();
+        for (int i = 0; i < costStars.Length; i++) costStars[i].fillAmount = cost - i;
+
+        foreach (var card in cards)
+        {
+            if (card.skill != null && Owner(card.skill) == null) card.skill = null; // 주인이 쓰러진 카드는 빠진다
+            if (card.skill == null) Deal(card);
+            Refresh(card);
+        }
+    }
+
+    // 살아 있는 요정의 스킬 중, 손에 없는 것을 하나 뽑는다. 같은 스킬은 한 장으로 합쳐진다
+    void Deal(Card card)
+    {
+        var waiting = Unit.Alive(true).Select(u => u.Skill).Where(s => s != null && s.ready).Distinct()
+            .Where(s => cards.All(c => c.skill != s)).ToList();
+        if (waiting.Count > 1) waiting.Remove(lastUsed); // 방금 쓴 카드가 곧바로 돌아오지 않게
+        if (waiting.Count > 0) card.skill = waiting[Random.Range(0, waiting.Count)];
+    }
+
+    // 같은 스킬을 가진 요정이 여럿이면 공격력이 높은 요정이 쓴다
+    static Unit Owner(Skill skill) => Unit.Alive(true).Where(u => u.Skill == skill).OrderByDescending(u => u.Attack).FirstOrDefault();
+
+    void Refresh(Card card)
+    {
+        card.button.gameObject.SetActive(card.skill != null);
+        if (card.skill == null) return;
+
+        var owner = Owner(card.skill);
+        card.button.interactable = cost >= card.skill.cost && owner.CanCast();
+        card.look.alpha = card.button.interactable ? 1f : 0.5f;
+        card.blot.color = Skills.RoleColors[(int)card.skill.role];
+        card.drawing.sprite = drawings.First(d => d.name == card.skill.id);
+        card.cost.text = card.skill.cost.ToString();
+        card.skillName.text = card.skill.name;
+        card.owner.text = owner.name;
+    }
+
+    void Use(Card card)
+    {
+        var owner = Owner(card.skill);
+        if (owner == null || cost < card.skill.cost || !owner.CanCast()) return;
+        cost -= card.skill.cost;
+        owner.Cast();
+        lastUsed = card.skill;
+        card.skill = null;
+    }
+}

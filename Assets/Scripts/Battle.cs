@@ -22,6 +22,7 @@ public class Battle : MonoBehaviour
     public Unit enemyPrefab;
     public Text progress;
     public Button retreat;
+    public SkillDeck deck;
     public GameObject result;
     public Text resultTitle;
     public Text resultReached;
@@ -122,6 +123,7 @@ public class Battle : MonoBehaviour
 
         progress.transform.parent.gameObject.SetActive(false);
         retreat.gameObject.SetActive(false);
+        deck.gameObject.SetActive(false);
         resultTitle.text = title;
         resultReached.text = $"스테이지 {stage}까지 갔어요";
         resultKept.text = Names(kept);

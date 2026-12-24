@@ -6,7 +6,7 @@ using UnityEngine.AI;
 
 // 전장의 요정과 적. 상대에게 다가가 자동으로 공격한다. 요정은 역할마다 싸우는 방법이 다르다.
 [RequireComponent(typeof(NavMeshAgent))]
-public class Unit : MonoBehaviour
+public partial class Unit : MonoBehaviour
 {
     static readonly List<Unit> alive = new List<Unit>();
 
@@ -67,6 +67,8 @@ public class Unit : MonoBehaviour
         Role = fairy.role;
         Health = maxHealth = fairy.health;
         attack = fairy.attack;
+        name = fairy.name;
+        Skill = Skills.Find(fairy.skill);
         range = RoleRange[(int)Role];
         interval = RoleInterval[(int)Role];
         shoots = Role == Role.Ranged || Role == Role.Healer;
@@ -95,7 +97,7 @@ public class Unit : MonoBehaviour
 
     void Update()
     {
-        var target = (IsHealer ? MostWounded() : null) ?? Nearest();
+        var target = (IsHealer ? MostWounded() : null) ?? (isFairy ? null : Taunter) ?? Nearest();
         if (target == null)
         {
             agent.stoppingDistance = 0.1f;
@@ -117,7 +119,7 @@ public class Unit : MonoBehaviour
             transform.rotation = Quaternion.RotateTowards(transform.rotation, facing, 540f * Time.deltaTime);
         }
         if (Time.time < nextAttack) return;
-        nextAttack = Time.time + interval;
+        nextAttack = Time.time + Interval;
         StartCoroutine(shoots ? Shoot(target) : Strike(target));
     }
 
@@ -140,7 +142,7 @@ public class Unit : MonoBehaviour
         if (target != null && target.enabled)
         {
             if (IsTank) target.Push((target.transform.position - transform.position).normalized * TankPush);
-            target.TakeDamage(attack);
+            target.TakeDamage(Power);
         }
         yield return Slide(0.5f, 0f, 0.2f);
     }
@@ -150,8 +152,8 @@ public class Unit : MonoBehaviour
     {
         yield return Slide(0f, -0.2f, 0.18f);
         var shot = Instantiate(IsHealer ? stardust : arrow, Center + transform.forward * 0.3f, transform.rotation);
-        if (target.isFairy == isFairy) shot.Launch(target, u => u.Heal(Mathf.RoundToInt(attack * HealPower)));
-        else shot.Launch(target, u => u.TakeDamage(attack));
+        if (target.isFairy == isFairy) shot.Launch(target, u => u.Heal(Mathf.RoundToInt(Power * HealPower)));
+        else shot.Launch(target, u => u.TakeDamage(Power));
         yield return Slide(-0.2f, 0f, 0.15f);
     }
 
@@ -181,6 +183,7 @@ public class Unit : MonoBehaviour
     void TakeDamage(int damage)
     {
         if (IsTank) damage = Mathf.CeilToInt(damage * TankBlock);
+        if (Time.time < shieldUntil) damage = Mathf.CeilToInt(damage * ShieldTaken);
         SetHealth(Health - damage);
         if (Health > 0) StartCoroutine(Flinch());
         else Fall();

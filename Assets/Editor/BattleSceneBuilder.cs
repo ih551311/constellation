@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -68,6 +69,7 @@ public static class BattleSceneBuilder
         if (battle.enemyPrefab == null) battle.enemyPrefab = GetOrBuildUnit("Enemy", false);
 
         if (battle.result == null) BuildUI(battle);
+        if (battle.deck == null) battle.deck = BuildDeck(battle.retreat.transform.parent);
         SpaceSceneBuilder.AddEventSystem();
 
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -96,6 +98,8 @@ public static class BattleSceneBuilder
             {
                 PrefabUtility.InstantiatePrefab(FairyPrefabBuilder.GetOrBuild(), unit.body);
                 unit.arrow = GetOrBuildShot("Arrow", 0.6f, new Vector3(0f, 0f, 0.3f));
+                unit.ink = GetOrBuildInk();
+                unit.fallingStar = GetOrBuildFallingStar();
                 unit.stardust = GetOrBuildShot("Stardust", 0f, Vector3.zero, new Vector3(0.1f, 0.05f, -0.14f), new Vector3(-0.08f, 0.09f, -0.2f), new Vector3(0.02f, -0.09f, -0.28f));
             }
             else
@@ -159,6 +163,75 @@ public static class BattleSceneBuilder
         battle.resultLost = Line(page, "", -160f, 38, SpaceSceneBuilder.Ink);
         battle.again = SpaceSceneBuilder.PushButton("Again", page, new Vector2(0f, -340f), "다시 출전");
         page.gameObject.SetActive(false);
+    }
+
+    static SkillDeck BuildDeck(Transform canvas)
+    {
+        var root = new GameObject("Skill Deck", typeof(RectTransform), typeof(SkillDeck));
+        root.transform.SetParent(canvas, false);
+        root.transform.SetSiblingIndex(0); // 결과 화면보다 뒤에
+        var deck = root.GetComponent<SkillDeck>();
+
+        var strip = SpaceSceneBuilder.Drawing("Cost", root.transform, "Strip", new Vector2(-620f, -478f), new Vector2(620f, 76f), Color.white);
+        deck.costNumber = SpaceSceneBuilder.Write(strip, "", new Vector2(-262f, 0f), new Vector2(70f, 60f), 44, SpaceSceneBuilder.StampRed);
+        deck.costStars = new Image[10];
+        for (int i = 0; i < 10; i++)
+        {
+            var place = new Vector2(-202f + 49f * i, 0f);
+            var empty = new Color(SpaceSceneBuilder.Ink.r, SpaceSceneBuilder.Ink.g, SpaceSceneBuilder.Ink.b, 0.16f);
+            SpaceSceneBuilder.Drawing("Empty", strip, "Stamp", place, new Vector2(42f, 42f), empty);
+            deck.costStars[i] = SpaceSceneBuilder.Drawing("Star", strip, "Stamp", place, new Vector2(42f, 42f), SpaceSceneBuilder.StampRed).GetComponent<Image>();
+            deck.costStars[i].type = Image.Type.Filled;
+            deck.costStars[i].fillMethod = Image.FillMethod.Vertical;
+        }
+
+        deck.cards = new SkillDeck.Card[3];
+        for (int i = 0; i < 3; i++)
+        {
+            var paper = SpaceSceneBuilder.Drawing("Card " + (i + 1), root.transform, "Card", new Vector2(405f + 215f * i, -385f), new Vector2(200f, 270f), Color.white);
+            paper.localRotation = Quaternion.Euler(0f, 0f, new[] { 1.5f, -0.6f, -2f }[i]);
+            paper.GetComponent<Image>().raycastTarget = true;
+            var card = deck.cards[i] = new SkillDeck.Card();
+            card.button = paper.gameObject.AddComponent<Button>();
+            card.button.transition = Selectable.Transition.None; // 흐리게 하는 것은 SkillDeck이 한다
+            card.look = paper.gameObject.AddComponent<CanvasGroup>();
+            card.blot = SpaceSceneBuilder.Drawing("Blot", paper, "Blot", new Vector2(0f, 28f), new Vector2(150f, 150f), Color.white).GetComponent<Image>();
+            card.drawing = SpaceSceneBuilder.Drawing("Drawing", paper, "Whirl", new Vector2(0f, 28f), new Vector2(136f, 136f), SpaceSceneBuilder.Ink).GetComponent<Image>();
+            card.cost = SpaceSceneBuilder.Write(paper, "", new Vector2(-64f, 98f), new Vector2(50f, 50f), 40, SpaceSceneBuilder.StampRed);
+            card.skillName = SpaceSceneBuilder.Write(paper, "", new Vector2(0f, -64f), new Vector2(180f, 40f), 28, SpaceSceneBuilder.Ink);
+            card.owner = SpaceSceneBuilder.Write(paper, "", new Vector2(0f, -95f), new Vector2(180f, 34f), 21, SpaceSceneBuilder.Ink);
+        }
+        deck.drawings = Skills.All.Where(s => s.ready).Select(s => SpaceSceneBuilder.Art(s.id)).ToArray();
+        return deck;
+    }
+
+    static InkMark GetOrBuildInk()
+    {
+        const string path = "Assets/Prefabs/InkMark.prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<InkMark>(path);
+        if (prefab != null) return prefab;
+        var mark = new GameObject("InkMark", typeof(SpriteRenderer), typeof(InkMark));
+        mark.GetComponent<SpriteRenderer>().sprite = SpaceSceneBuilder.Art("Ring");
+        var fields = new SerializedObject(mark.GetComponent<InkMark>());
+        fields.FindProperty("drawing").objectReferenceValue = mark.GetComponent<SpriteRenderer>();
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        prefab = PrefabUtility.SaveAsPrefabAsset(mark, path).GetComponent<InkMark>();
+        Object.DestroyImmediate(mark);
+        return prefab;
+    }
+
+    static GameObject GetOrBuildFallingStar()
+    {
+        const string path = "Assets/Prefabs/FallingStar.prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (prefab != null) return prefab;
+        var star = new GameObject("FallingStar", typeof(SpriteRenderer));
+        star.transform.localScale = Vector3.one * 0.55f;
+        star.GetComponent<SpriteRenderer>().sprite = SpaceSceneBuilder.Art("SkyStar");
+        star.GetComponent<SpriteRenderer>().color = new Color(1f, 0.85f, 0.48f);
+        prefab = PrefabUtility.SaveAsPrefabAsset(star, path);
+        Object.DestroyImmediate(star);
+        return prefab;
     }
 
     static Text Line(Transform page, string text, float y, int size, Color color) =>

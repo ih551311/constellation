@@ -31,7 +31,7 @@ public class FairyData
 
         int health = (int)Math.Round(BaseHealth[(int)role] * Spread());
         int attack = (int)Math.Round(BaseAttack[(int)role] * Spread());
-        var skills = Skills.All.Where(s => s.role == role).ToArray();
+        var skills = Skills.All.Where(s => s.role == role && s.ready).ToArray();
 
         return new FairyData
         {
