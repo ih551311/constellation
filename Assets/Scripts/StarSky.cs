@@ -10,12 +10,16 @@ public class StarSky : MonoBehaviour
     [SerializeField] float minSize = 0.6f;
     [SerializeField] float maxSize = 2f;
 
-    void Start()
+    public Vector3[] Positions { get; private set; }
+
+    void Awake()
     {
+        Positions = new Vector3[starCount];
         var stars = new ParticleSystem.Particle[starCount];
         for (int i = 0; i < starCount; i++)
         {
-            stars[i].position = Random.onUnitSphere * distance;
+            Positions[i] = Random.onUnitSphere * distance;
+            stars[i].position = Positions[i];
             stars[i].startSize = Random.Range(minSize, maxSize);
             stars[i].startColor = Color.Lerp(new Color(1f, 0.87f, 0.6f), Color.white, Random.value);
             stars[i].startLifetime = stars[i].remainingLifetime = 1f;
