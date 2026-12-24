@@ -87,7 +87,12 @@ public static class BattleSceneBuilder
             unit.isFairy = isFairy;
             unit.body = new GameObject("Body Pivot").transform;
             unit.body.SetParent(root.transform, false);
-            if (isFairy) PrefabUtility.InstantiatePrefab(FairyPrefabBuilder.GetOrBuild(), unit.body);
+            if (isFairy)
+            {
+                PrefabUtility.InstantiatePrefab(FairyPrefabBuilder.GetOrBuild(), unit.body);
+                unit.arrow = GetOrBuildShot("Arrow", 0.6f, new Vector3(0f, 0f, 0.3f));
+                unit.stardust = GetOrBuildShot("Stardust", 0f, Vector3.zero, new Vector3(0.1f, 0.05f, -0.14f), new Vector3(-0.08f, 0.09f, -0.2f), new Vector3(0.02f, -0.09f, -0.28f));
+            }
             else BuildDarkLump(unit.body);
 
             unit.healthBar = new GameObject("Health Bar").transform;
@@ -105,6 +110,28 @@ public static class BattleSceneBuilder
             Object.DestroyImmediate(root);
         }
         return prefab.GetComponent<Unit>();
+    }
+
+    // 임시 화살과 별가루: 별과 가는 자루
+    static Projectile GetOrBuildShot(string name, float shaft, params Vector3[] stars)
+    {
+        string path = $"Assets/Prefabs/{name}.prefab";
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (prefab == null)
+        {
+            var root = new GameObject(name, typeof(Projectile));
+            var star = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Star.prefab");
+            foreach (var place in stars)
+                ((GameObject)PrefabUtility.InstantiatePrefab(star, root.transform)).transform.localPosition = place;
+            if (shaft > 0f)
+            {
+                var stick = FairyPrefabBuilder.Shape(PrimitiveType.Cube, "Shaft", star.GetComponent<Renderer>().sharedMaterial, root.transform);
+                stick.transform.localScale = new Vector3(0.03f, 0.03f, shaft);
+            }
+            prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+        }
+        return prefab.GetComponent<Projectile>();
     }
 
     // 임시 적: 별빛을 먹는 어둠 덩어리

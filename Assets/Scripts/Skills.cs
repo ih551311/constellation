@@ -1,4 +1,5 @@
 using System.Linq;
+using UnityEngine;
 
 public enum Role { Tank, Melee, Ranged, Healer }
 
@@ -14,6 +15,12 @@ public class Skill
 public static class Skills
 {
     public static readonly string[] RoleNames = { "탱커", "근접", "원거리", "회복" };
+
+    // 하늘색, 연보라, 노랑, 민트
+    public static readonly Color[] RoleColors =
+    {
+        new Color(0.55f, 0.75f, 0.95f), new Color(0.77f, 0.67f, 0.92f), new Color(0.98f, 0.82f, 0.42f), new Color(0.56f, 0.87f, 0.74f),
+    };
 
     public static readonly Skill[] All =
     {

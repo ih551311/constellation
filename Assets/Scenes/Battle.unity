@@ -420,7 +420,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fdafb0275d0e5a5428a9e874492d43e7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Battle
-  fairyPrefab: {fileID: 7402311791548584018, guid: fef828ad05fe3a54da26a6c739af984e, type: 3}
+  fairyPrefab: {fileID: 8031712434078124235, guid: fef828ad05fe3a54da26a6c739af984e, type: 3}
   enemyPrefab: {fileID: 6468067971194085734, guid: 9cea00ef42097024db34ef2df213e43c, type: 3}
 --- !u!4 &1855514356
 Transform:
