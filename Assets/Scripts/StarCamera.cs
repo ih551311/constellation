@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// 왼쪽 클릭으로 촬영 버튼을 눌러, 틀 안에 들어온 별을 사진으로 찍는다.
+// 왼쪽 클릭으로 촬영 버튼을 눌러 틀 안에 들어온 별을 사진으로 찍고, 별자리가 완성되면 요정을 보여준다.
 public class StarCamera : MonoBehaviour
 {
     public StarSky sky;
@@ -9,6 +9,7 @@ public class StarCamera : MonoBehaviour
     public RectTransform frame;
     public GameObject shutter;
     public ConstellationEditor editor;
+    public GameObject fairyPrefab;
 
     void Start()
     {
@@ -46,5 +47,19 @@ public class StarCamera : MonoBehaviour
         look.enabled = false;
         shutter.SetActive(false);
         editor.Open(shot);
+        editor.finish.onClick.AddListener(() => ShowFairy(shot));
+    }
+
+    void ShowFairy(StarPhoto shot)
+    {
+        editor.gameObject.SetActive(false);
+        frame.gameObject.SetActive(false);
+
+        // 어디를 보고 있든, 확대했든 화면 가운데에 같은 크기로 나오게 한다
+        look.GetComponent<Camera>().fieldOfView = 60f;
+        var fairy = Instantiate(fairyPrefab, look.transform);
+        fairy.transform.localPosition = new Vector3(0f, -1.4f, 5f);
+        fairy.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        fairy.GetComponentInChildren<ConstellationView>().Draw(shot);
     }
 }

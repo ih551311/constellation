@@ -56,8 +56,18 @@ public static class SpaceSceneBuilder
             go.GetComponent<ParticleSystemRenderer>().sharedMaterial = GraphicsSettings.currentRenderPipeline.defaultParticleMaterial;
         }
 
-        if (Object.FindFirstObjectByType<StarCamera>() == null)
-            BuildCameraUI(look, sky);
+        var starCamera = Object.FindFirstObjectByType<StarCamera>();
+        if (starCamera == null) starCamera = BuildCameraUI(look, sky);
+        if (starCamera.fairyPrefab == null) starCamera.fairyPrefab = FairyPrefabBuilder.GetOrBuild();
+
+        if (Object.FindFirstObjectByType<Light>() == null)
+        {
+            // 카메라에 붙여서, 어디를 보고 있든 요정이 앞에서 빛을 받게 한다
+            var light = new GameObject("Light", typeof(Light)).GetComponent<Light>();
+            light.type = LightType.Directional;
+            light.transform.SetParent(look.transform, false);
+            light.transform.localRotation = Quaternion.Euler(30f, 30f, 0f);
+        }
 
         if (Object.FindFirstObjectByType<EventSystem>() == null)
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -74,7 +84,7 @@ public static class SpaceSceneBuilder
     [MenuItem("별자리/저장된 사진 지우기 (시험용)")]
     static void DeletePhoto() => StarPhoto.Delete();
 
-    static void BuildCameraUI(SkyLook look, StarSky sky)
+    static StarCamera BuildCameraUI(SkyLook look, StarSky sky)
     {
         var canvas = new GameObject("Star Camera", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(StarCamera));
         canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -102,6 +112,7 @@ public static class SpaceSceneBuilder
         starCamera.frame = frame;
         starCamera.shutter = shutter.gameObject;
         starCamera.editor = editor;
+        return starCamera;
     }
 
     static ConstellationEditor BuildEditorUI(Transform canvas)
