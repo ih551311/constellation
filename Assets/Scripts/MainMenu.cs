@@ -5,7 +5,7 @@ using UnityEngine.UI;
 // 제목 화면과 로비, 로비에서 여는 화면들 중 하나를 켜서 보여준다.
 public class MainMenu : MonoBehaviour
 {
-    public enum Page { Title, Lobby, Squad, Fairies, Shop, Achievements }
+    public enum Page { Title, Lobby, Squad, Fairies, Shop, Achievements, Options }
 
     static Page current = Page.Title;
 
@@ -16,6 +16,7 @@ public class MainMenu : MonoBehaviour
     public Text films;
 
     public SaveData Data { get; private set; }
+    public Page Previous { get; private set; } // 옵션에서 돌아갈 화면
 
     // 다른 씬에서 원하는 화면으로 돌아온다
     public static void Open(Page page)
@@ -35,6 +36,7 @@ public class MainMenu : MonoBehaviour
 
     public void Show(Page page)
     {
+        if (page != current) Previous = current;
         current = page;
         Refresh();
     }
@@ -43,7 +45,7 @@ public class MainMenu : MonoBehaviour
     {
         for (int i = 0; i < pages.Length; i++) pages[i].gameObject.SetActive(i == (int)current);
         pages[(int)current].Refresh();
-        currencies.SetActive(current != Page.Title && current != Page.Squad);
+        currencies.SetActive(current != Page.Title && current != Page.Squad && current != Page.Options);
         coins.text = Data.coins.ToString("N0");
         gems.text = Data.gems.ToString("N0");
         films.text = Data.films.ToString("N0");

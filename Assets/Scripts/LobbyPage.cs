@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// 로비. 내 요정들이 사는 밤하늘과 메달 버튼. 설정 메달은 22번에서 연결한다.
+// 로비. 내 요정들이 사는 밤하늘과 메달 버튼.
 public class LobbyPage : MenuPage
 {
     public Button deploy;
@@ -9,7 +9,7 @@ public class LobbyPage : MenuPage
     public Button fairies;
     public Button shop;
     public Button achievements;
-    public Button title;
+    public Button options;
     public GameObject rewardMark;  // 받을 보상이 있을 때
     public GameObject freeFilmNote;
     public GameObject noFairies;
@@ -25,7 +25,7 @@ public class LobbyPage : MenuPage
         fairies.onClick.AddListener(() => menu.Show(MainMenu.Page.Fairies));
         shop.onClick.AddListener(() => menu.Show(MainMenu.Page.Shop));
         achievements.onClick.AddListener(() => menu.Show(MainMenu.Page.Achievements));
-        title.onClick.AddListener(() => menu.Show(MainMenu.Page.Title));
+        options.onClick.AddListener(() => menu.Show(MainMenu.Page.Options));
     }
 
     public override void Refresh()
