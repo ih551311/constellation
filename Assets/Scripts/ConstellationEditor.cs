@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// 사진 위에서 별을 클릭하거나 끌어서 잇고, 오른쪽 클릭이나 되돌리기로 지운다.
+// 사진 위에서 별을 클릭하거나 끌어서 잇고, 오른쪽 클릭이나 되돌리기(Ctrl+Z)로 지운다.
 public class ConstellationEditor : MonoBehaviour
 {
     const float StarHit = 24f;
@@ -16,7 +16,6 @@ public class ConstellationEditor : MonoBehaviour
 
     public RectTransform photo;
     public Sprite starSprite;
-    public Text status;
     public Button undo;
     public Button finish;
 
@@ -59,6 +58,9 @@ public class ConstellationEditor : MonoBehaviour
         if (mouse.leftButton.wasPressedThisFrame) Press(StarAt(cursor));
         if (mouse.leftButton.wasReleasedThisFrame) Release(StarAt(cursor));
         if (mouse.rightButton.wasPressedThisFrame) EraseLineAt(cursor);
+
+        var keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.ctrlKey.isPressed && keyboard.zKey.wasPressedThisFrame) Undo();
 
         int from = pressed != None ? pressed : selected;
         preview.enabled = from != None;
@@ -138,12 +140,8 @@ public class ConstellationEditor : MonoBehaviour
         for (int i = 0; i < stars.Count; i++)
             stars[i].color = linked.Contains(i) ? LinkedColor : UnlinkedColor;
 
-        bool enough = linked.Count >= 3;
-        bool oneGroup = shot.IsOneGroup();
-        status.text = $"이은 별  {linked.Count}개\n그은 선  {shot.lines.Count}개\n\n완성하려면\n" +
-                      $"별을 3개 이상 잇기: {(enough ? "됐어요" : "아직")}\n모든 선이 한 덩어리: {(oneGroup ? "됐어요" : "아직")}";
         undo.interactable = shot.lines.Count > 0;
-        finish.interactable = enough && oneGroup;
+        finish.interactable = shot.IsComplete();
     }
 
     int StarAt(Vector2 cursor)

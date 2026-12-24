@@ -94,7 +94,7 @@ public static class SpaceSceneBuilder
         Box("Right", frame, new Vector2(FrameSize.x / 2f, 0f), new Vector2(4f, FrameSize.y), Cream);
 
         var shutter = Box("Shutter", canvas.transform, new Vector2(0f, -445f), new Vector2(380f, 80f), Cream);
-        Label(shutter, "촬영 (필름 1개 사용)", 32, TextAnchor.MiddleCenter, Night);
+        Label(shutter, "촬영 (필름 1개 사용)", 32, Night);
 
         var starCamera = canvas.GetComponent<StarCamera>();
         starCamera.look = look;
@@ -113,13 +113,11 @@ public static class SpaceSceneBuilder
         editor.photo = Box("Photo", root.transform, Vector2.zero, FrameSize, Night);
         editor.starSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
 
-        var panel = Box("Panel", root.transform, new Vector2(755f, 100f), new Vector2(360f, 500f), Cream);
-        editor.status = Label(panel, "", 28, TextAnchor.UpperLeft, Night);
         editor.undo = PushButton("Undo", root.transform, new Vector2(755f, -205f), "되돌리기");
         editor.finish = PushButton("Finish", root.transform, new Vector2(755f, -305f), "별자리 완성");
 
         var help = Box("Help", root.transform, new Vector2(0f, -400f), new Vector2(1100f, 60f), Night);
-        Label(help, "별을 클릭하거나 끌어서 이어요. 선을 오른쪽 클릭하면 지워져요.", 28, TextAnchor.MiddleCenter, Cream);
+        Label(help, "별을 클릭하거나 끌어서 이어요. 선을 오른쪽 클릭하면 지워져요.", 28, Cream);
 
         root.SetActive(false);
         return editor;
@@ -128,11 +126,11 @@ public static class SpaceSceneBuilder
     static Button PushButton(string name, Transform parent, Vector2 position, string text)
     {
         var box = Box(name, parent, position, new Vector2(360f, 80f), Cream);
-        Label(box, text, 32, TextAnchor.MiddleCenter, Night);
+        Label(box, text, 32, Night);
         return box.gameObject.AddComponent<Button>();
     }
 
-    static Text Label(RectTransform box, string text, int size, TextAnchor anchor, Color color)
+    static Text Label(RectTransform box, string text, int size, Color color)
     {
         var label = new GameObject("Label", typeof(Text)).GetComponent<Text>();
         label.rectTransform.SetParent(box, false);
@@ -140,8 +138,7 @@ public static class SpaceSceneBuilder
         label.verticalOverflow = VerticalWrapMode.Overflow;
         label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         label.fontSize = size;
-        label.lineSpacing = 1.3f;
-        label.alignment = anchor;
+        label.alignment = TextAnchor.MiddleCenter;
         label.color = color;
         label.raycastTarget = false;
         label.text = text;

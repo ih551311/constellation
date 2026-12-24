@@ -26,6 +26,9 @@ public class StarPhoto
 
     public HashSet<int> LinkedStars() => new HashSet<int>(lines.SelectMany(l => new[] { l.x, l.y }));
 
+    // 별이 2개보다 적으면 선을 그을 수 없으므로, 진행이 막히지 않게 그대로 완성으로 친다
+    public bool IsComplete() => stars.Count < 2 || IsOneGroup();
+
     public bool IsOneGroup()
     {
         if (lines.Count == 0) return false;
