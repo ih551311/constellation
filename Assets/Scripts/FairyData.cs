@@ -15,6 +15,7 @@ public class FairyData
     public StarPhoto constellation;
     public int healthLevel; // 강화 단계
     public int attackLevel;
+    public int lineColor; // Ui.LineColors의 번호
 
     // 강화까지 더한 수치. health와 attack은 태어날 때의 수치 그대로 둔다
     public int Health => UnityEngine.Mathf.RoundToInt(health * (1f + Economy.LevelBonus * healthLevel));
@@ -48,6 +49,17 @@ public class FairyData
             skill = skills[random.Next(skills.Length)].id,
             constellation = photo,
         };
+    }
+
+    // 등급은 그대로 두고 수치와 스킬만 다시 뽑는다. 강화한 단계도 남는다
+    public void Reroll()
+    {
+        FairyData other;
+        do other = Roll(new StarPhoto { seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue) }, role);
+        while (other.grade != grade);
+        health = other.health;
+        attack = other.attack;
+        skill = other.skill;
     }
 
     static int PickGrade(int percent)

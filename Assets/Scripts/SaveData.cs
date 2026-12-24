@@ -18,6 +18,16 @@ public class SaveData
     public int films = 1;
     public int clearedBundles; // 깬 묶음 수
 
+    // 업적
+    public List<int> foundSigns = new List<int>(); // 밤하늘에서 찾은 별자리
+    public List<string> metSkills = new List<string>();
+    public int bossKills;
+    public int cleanClears; // 아무도 쓰러지지 않고 묶음을 깬 횟수
+    public List<string> achieved = new List<string>();
+    public List<string> rewarded = new List<string>();
+
+    public List<int> lineColors = new List<int> { 0 }; // 가진 별자리 선 색
+
     public const int FirstStorage = 6; // 임시 값
 
     static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
@@ -27,6 +37,7 @@ public class SaveData
 
     public void Save()
     {
+        Achievements.Check(this);
         // 쓰다가 꺼져도 원래 저장이 망가지지 않게, 다 쓴 뒤에 바꿔치기한다
         string temp = FilePath + ".tmp";
         File.WriteAllText(temp, JsonUtility.ToJson(this));

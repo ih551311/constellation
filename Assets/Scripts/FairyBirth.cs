@@ -40,6 +40,7 @@ public class FairyBirth : MonoBehaviour
             var role = (Role)i;
             roles[i].onClick.AddListener(() => Choose(role));
         }
+        foreach (int sign in Zodiac.Found(photo)) constellationName.text = Zodiac.All[sign].name; // 찾은 별자리의 이름을 미리 적어 준다
         confirm.onClick.AddListener(Confirm);
         fairyBody = body.transform.Find("Body");
         StartCoroutine(BeBorn(body.GetComponentInChildren<ConstellationView>(), fairyBody));
@@ -150,6 +151,7 @@ public class FairyBirth : MonoBehaviour
         fairy.name = fairyName.text.Trim();
         fairy.constellationName = constellationName.text.Trim();
         save.Add(fairy);
+        save.foundSigns = save.foundSigns.Union(Zodiac.Found(photo)).ToList();
         save.Save();
         StarPhoto.Delete();
         MainMenu.Open(MainMenu.Page.Lobby);

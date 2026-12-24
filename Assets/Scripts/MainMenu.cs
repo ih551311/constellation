@@ -5,7 +5,7 @@ using static Ui;
 // 제목 화면과 로비, 로비에서 여는 화면들. 무언가 바뀔 때마다 지금 화면을 처음부터 다시 그린다.
 public partial class MainMenu : MonoBehaviour
 {
-    public enum Page { Title, Lobby, Squad, Fairies, Shop }
+    public enum Page { Title, Lobby, Squad, Fairies, Shop, Achievements }
 
     static Page current = Page.Title;
 
@@ -25,6 +25,7 @@ public partial class MainMenu : MonoBehaviour
     void Start()
     {
         save = SaveData.Load();
+        Achievements.Check(save);
         canvas = NewCanvas("Menu").transform;
         Show(current);
     }
@@ -47,6 +48,7 @@ public partial class MainMenu : MonoBehaviour
             case Page.Squad: DrawSquad(); break;
             case Page.Fairies: DrawFairies(); break;
             case Page.Shop: DrawShop(); break;
+            case Page.Achievements: DrawAchievements(); break;
         }
         if (current != Page.Title && current != Page.Squad) DrawCurrencies();
     }
@@ -91,7 +93,8 @@ public partial class MainMenu : MonoBehaviour
         Medal(photo, 300f, "Camera", "별 찍기", TakePhoto, true);
         Medal(list, 300f, "Book", "요정 목록", () => Show(Page.Fairies), true);
         Medal(shop, 300f, "Shop", "상점", () => Show(Page.Shop), true);
-        Medal(trophy, 260f, "Trophy", "업적", () => { }, false);
+        Medal(trophy, 260f, "Trophy", "업적", () => Show(Page.Achievements), true);
+        if (Achievements.AnyToClaim(save)) Drawing("New", screen, "Stamp", trophy + new Vector2(88f, 92f), new Vector2(60f, 60f), StampRed); // 받을 보상이 있다
         Medal(gear, 260f, "Gear", "설정", () => { }, false);
         Tag(screen, new Vector2(-805f, 470f), "제목으로", () => Show(Page.Title), true, 230f, 72f, 28);
     }

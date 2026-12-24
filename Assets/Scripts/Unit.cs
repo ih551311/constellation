@@ -81,7 +81,7 @@ public partial class Unit : MonoBehaviour
         Constellation = GetComponentInChildren<ConstellationView>();
         Constellation.transform.localPosition = Vector3.up * 2.1f; // 체력 막대를 가리지 않고 화면 위로 잘리지 않게
         Constellation.transform.localScale = Vector3.one * 0.6f;
-        Constellation.Draw(fairy.constellation);
+        Constellation.Draw(fairy.constellation, fairy.lineColor);
         Constellation.gameObject.SetActive(false);
     }
 
@@ -276,6 +276,7 @@ public partial class Unit : MonoBehaviour
     void Fall()
     {
         if (!isFairy) Battle.Earn(coins);
+        if (isBoss) Battle.bossFell = true;
         body.localPosition = Vector3.zero;
         StopAllCoroutines();
         enabled = false; // 살아 있는 목록에서 빠져서 더는 표적이 되지 않는다

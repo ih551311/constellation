@@ -18,6 +18,8 @@ public class Battle : MonoBehaviour
     const float HoverPixels = 70f;  // 1080p 기준
 
     public static int[] squad; // 출전 편성에서 고른 요정의 번호
+    public static int[] guarded = new int[0]; // 보석으로 지키기로 한 요정의 번호
+    public static bool bossFell;
 
     public Unit fairyPrefab;
     public Unit enemyPrefab;
@@ -37,6 +39,7 @@ public class Battle : MonoBehaviour
 
     static int earned; // 이번 출전에서 번 코인
 
+    bool clean = true; // 아직 아무도 쓰러지지 않았다
     SaveData save;
     int stage;
     readonly List<Unit> team = new List<Unit>();
@@ -47,6 +50,7 @@ public class Battle : MonoBehaviour
     {
         save = SaveData.Load();
         earned = 0;
+        bossFell = false;
         foreach (var sameRole in Team().GroupBy(f => f.role))
         {
             var fairies = sameRole.ToList();
@@ -110,12 +114,14 @@ public class Battle : MonoBehaviour
             }
 
             Earn(Economy.StageClear(stage));
+            if (team.Any(u => !u.enabled)) clean = false;
             foreach (var unit in team.Where(u => !u.enabled))
                 unit.Revive(formation[unit] + Vector3.right * front, ReviveHealth);
         }
 
         stage = Stages.Count;
         save.clearedBundles = Mathf.Max(save.clearedBundles, 1);
+        if (clean) save.cleanClears++;
         retreat.interactable = false;
         yield return new WaitForSeconds(1.2f);
         Finish("첫째 묶음을 깼어요", Enumerable.Empty<Unit>());
@@ -131,10 +137,11 @@ public class Battle : MonoBehaviour
     void Finish(string title, IEnumerable<Unit> lostUnits)
     {
         Time.timeScale = 0f;
-        var lost = lostUnits.Select(u => fairyOf[u]).ToList();
+        var lost = lostUnits.Select(u => fairyOf[u]).Where(f => !guarded.Contains(save.fairies.IndexOf(f))).ToList();
         var kept = team.Select(u => fairyOf[u]).Except(lost);
         save.fairies.RemoveAll(lost.Contains);
         save.coins += earned;
+        if (bossFell) save.bossKills++;
         save.Save();
 
         progress.transform.parent.gameObject.SetActive(false);

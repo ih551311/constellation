@@ -41,14 +41,15 @@ public class StarCamera : MonoBehaviour
 
         var cam = look.GetComponent<Camera>();
         var shot = new StarPhoto { seed = Random.Range(int.MinValue, int.MaxValue) };
-        foreach (var star in sky.Positions)
+        for (int i = 0; i < sky.Positions.Length; i++)
         {
-            Vector3 screen = cam.WorldToScreenPoint(star);
+            Vector3 screen = cam.WorldToScreenPoint(sky.Positions[i]);
             if (screen.z <= 0f) continue; // 등 뒤의 별
 
             RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, screen, null, out var point);
-            if (frame.rect.Contains(point))
-                shot.stars.Add(point / (frame.rect.height / 2f));
+            if (!frame.rect.Contains(point)) continue;
+            shot.stars.Add(point / (frame.rect.height / 2f));
+            shot.ids.Add(sky.Ids[i]);
         }
 
         shot.Save();

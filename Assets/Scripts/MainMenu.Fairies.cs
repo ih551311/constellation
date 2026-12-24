@@ -49,7 +49,7 @@ public partial class MainMenu
         const float X = 370f;
         var skill = Skills.Find(fairy.skill);
         Drawing("Blot", sheet, "Blot", new Vector2(X, 245f), new Vector2(520f, 330f), Skills.RoleColors[(int)fairy.role]);
-        Constellation(sheet, fairy.constellation, new Vector2(X, 245f), new Vector2(440f, 240f), Ink, StarGold, 40f);
+        Constellation(sheet, fairy.constellation, new Vector2(X, 245f), new Vector2(440f, 240f), LineColors[fairy.lineColor], StarGold, 40f);
         FairyCard.DrawGrade(sheet, fairy.grade, new Vector2(X, 72f), 38f);
         Write(sheet, fairy.name, new Vector2(X, 18f), new Vector2(700f, 64f), 48, Ink);
         if (!string.IsNullOrEmpty(fairy.constellationName)) Write(sheet, fairy.constellationName, new Vector2(X, -28f), new Vector2(700f, 40f), 28, FadedInk);
@@ -58,7 +58,42 @@ public partial class MainMenu
 
         DrawUpgrade(sheet, "체력", fairy.Health, fairy.healthLevel, -185f, () => fairy.healthLevel++);
         DrawUpgrade(sheet, "공격력", fairy.Attack, fairy.attackLevel, -270f, () => fairy.attackLevel++);
-        Tag(sheet, new Vector2(X, -375f), askRelease ? "정말 떠나보내기" : "떠나보내기", () => Release(fairy), true, 320f, 72f, 28);
+        Tag(sheet, new Vector2(150f, -375f), askRelease ? "정말 떠나보내기" : "떠나보내기", () => Release(fairy), true, 280f, 72f, 28);
+        PriceTag(sheet, new Vector2(560f, -375f), "능력 다시 뽑기", "Gem", Economy.RerollGems, save.gems >= Economy.RerollGems, () =>
+        {
+            save.gems -= Economy.RerollGems;
+            fairy.Reroll();
+            SaveAndRedraw();
+        }, 360f).name = "능력 다시 뽑기";
+        DrawLineColors(sheet, fairy);
+    }
+
+    // 별자리 선 색. 한 번 사면 모든 요정에게 쓸 수 있다
+    void DrawLineColors(Transform sheet, FairyData fairy)
+    {
+        for (int i = 0; i < LineColors.Length; i++)
+        {
+            int color = i;
+            bool owned = save.lineColors.Contains(color);
+            var dot = Drawing("선 색 " + color, sheet, "Blot", new Vector2(715f, 385f - 66f * i), new Vector2(60f, 58f), LineColors[color]);
+            dot.GetComponent<Image>().raycastTarget = true;
+            var button = dot.gameObject.AddComponent<Button>();
+            button.onClick.AddListener(() =>
+            {
+                if (!owned)
+                {
+                    save.gems -= Economy.LineColorGems;
+                    save.lineColors.Add(color);
+                }
+                fairy.lineColor = color;
+                SaveAndRedraw();
+            });
+            Enable(button, owned || save.gems >= Economy.LineColorGems);
+            if (fairy.lineColor == color) Drawing("Ring", dot, "Ring", Vector2.zero, new Vector2(70f, 66f), StampRed);
+            if (owned) continue;
+            Drawing("Gem", dot, "Gem", new Vector2(-58f, 0f), new Vector2(28f, 28f), Color.white);
+            Write(dot, Economy.LineColorGems.ToString(), new Vector2(-84f, 0f), new Vector2(30f, 36f), 24, Ink);
+        }
     }
 
     void DrawUpgrade(Transform sheet, string label, int value, int level, float y, System.Action raise)

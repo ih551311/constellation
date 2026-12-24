@@ -18,7 +18,7 @@ public static class FairyCard
         button.onClick.AddListener(() => onClick());
 
         Drawing("Blot", card, "Blot", new Vector2(0f, 95f), new Vector2(230f, 200f), Skills.RoleColors[(int)fairy.role]);
-        Constellation(card, fairy.constellation, new Vector2(0f, 95f), new Vector2(210f, 150f), Ink, StarGold, 28f);
+        Constellation(card, fairy.constellation, new Vector2(0f, 95f), new Vector2(210f, 150f), LineColors[fairy.lineColor], StarGold, 28f);
         DrawGrade(card, fairy.grade, new Vector2(0f, -18f), 26f);
         Write(card, fairy.name, new Vector2(0f, -58f), new Vector2(290f, 46f), 34, Ink);
         Write(card, $"{Skills.RoleNames[(int)fairy.role]}, {Skills.Find(fairy.skill).name}", new Vector2(0f, -98f), new Vector2(290f, 34f), 24, StampRed);
@@ -28,14 +28,15 @@ public static class FairyCard
     }
 
     // 카드를 네 장씩 보여주고, 넘치면 넘겨 본다. 보여준 첫 카드의 번호를 돌려준다
-    public static int DrawRow(Transform sheet, List<FairyData> fairies, float y, int first, Func<FairyData, bool> marked, Action<FairyData> onClick, Action<int> turnTo)
+    public static int DrawRow(Transform sheet, List<FairyData> fairies, float y, int first, Func<FairyData, bool> marked, Action<FairyData> onClick, Action<int> turnTo, Action<Transform, FairyData> addTo = null)
     {
         first = Mathf.Clamp(first, 0, Mathf.Max(0, (fairies.Count - 1) / PerRow * PerRow));
         int count = Mathf.Min(PerRow, fairies.Count - first);
         for (int i = 0; i < count; i++)
         {
             var fairy = fairies[first + i];
-            Draw(sheet, fairy, new Vector2((i - (count - 1) / 2f) * 345f, y), marked(fairy), () => onClick(fairy));
+            var card = Draw(sheet, fairy, new Vector2((i - (count - 1) / 2f) * 345f, y), marked(fairy), () => onClick(fairy));
+            addTo?.Invoke(card, fairy);
         }
         DrawPager(sheet, new Vector2(0f, y - 265f), first, PerRow, fairies.Count, turnTo);
         return first;

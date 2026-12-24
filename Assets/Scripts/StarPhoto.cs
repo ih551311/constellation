@@ -11,6 +11,9 @@ public class StarPhoto
     // 사진 가운데가 (0, 0)이고 위쪽 끝이 y = 1인 좌표
     public List<Vector2> stars = new List<Vector2>();
 
+    // 별마다 업적 별자리의 별 번호. 일반 별은 -1
+    public List<int> ids = new List<int>();
+
     // 선 하나가 잇는 두 별의 번호. 그은 순서대로 쌓인다
     public List<Vector2Int> lines = new List<Vector2Int>();
 

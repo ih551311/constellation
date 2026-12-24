@@ -39,12 +39,13 @@ public partial class MainMenu
     }
 
     // 값이 적힌 버튼. 모자라면 흐려진다
-    static Button PriceTag(Transform parent, Vector2 place, string text, string currency, int price, bool usable, Action onClick)
+    static Button PriceTag(Transform parent, Vector2 place, string text, string currency, int price, bool usable, Action onClick, float width = 280f)
     {
-        var button = Tag(parent, place, "", onClick, usable, 280f, 76f);
-        Write(button.transform, text, new Vector2(-72f, 0f), new Vector2(120f, 50f), 30, Ink);
-        Drawing("Currency", button.transform, currency, new Vector2(12f, 0f), new Vector2(40f, 40f), Color.white);
-        Write(button.transform, price.ToString("N0"), new Vector2(80f, 0f), new Vector2(100f, 50f), 30, Ink);
+        var button = Tag(parent, place, "", onClick, usable, width, 76f);
+        float right = width / 2f;
+        Write(button.transform, text, new Vector2(-68f, 0f), new Vector2(width - 160f, 50f), 30, Ink);
+        Drawing("Currency", button.transform, currency, new Vector2(right - 128f, 0f), new Vector2(40f, 40f), Color.white);
+        Write(button.transform, price.ToString("N0"), new Vector2(right - 60f, 0f), new Vector2(100f, 50f), 30, Ink);
         return button;
     }
 

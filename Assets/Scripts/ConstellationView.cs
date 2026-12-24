@@ -19,9 +19,11 @@ public class ConstellationView : MonoBehaviour
 
     public IEnumerable<Vector3> StarPositions => stars.Values.Select(s => s.position);
 
-    public void Draw(StarPhoto source)
+    public void Draw(StarPhoto source, int color = 0)
     {
         photo = source;
+        var paint = new MaterialPropertyBlock();
+        paint.SetColor("_BaseColor", Ui.LineColors[color]);
         foreach (var place in photo.Fit(Vector2.one * size))
         {
             stars[place.Key] = Instantiate(starPrefab, transform).transform;
@@ -37,6 +39,7 @@ public class ConstellationView : MonoBehaviour
             line.sharedMaterial = lineMaterial;
             line.widthMultiplier = lineWidth;
             line.SetPositions(new[] { stars[link.x].localPosition, stars[link.y].localPosition });
+            if (color > 0) line.SetPropertyBlock(paint); // 기본 색은 재질의 색을 그대로 쓴다
             lines.Add(line);
         }
     }
