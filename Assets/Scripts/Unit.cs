@@ -40,7 +40,7 @@ public partial class Unit : MonoBehaviour
 
     public Role Role { get; private set; }
     public int Health { get; private set; }
-    public Vector3 Rally { get; set; } // 싸울 상대가 없을 때 가서 서는 자리
+    public Vector3 Rally { get; private set; } // 싸울 상대가 없을 때 가서 서는 자리
     public ConstellationView Constellation { get; private set; }
     public Vector3 Center => transform.position + Vector3.up * (0.5f * transform.localScale.y);
 
@@ -67,6 +67,13 @@ public partial class Unit : MonoBehaviour
         Rally = transform.position;
     }
 
+    // 걸음 빠르기를 조금씩 달리해서 발맞춰 걷는 것처럼 보이지 않게 한다
+    public void Head(Vector3 place)
+    {
+        Rally = place;
+        agent.speed = UnityEngine.Random.Range(2.3f, 2.8f);
+    }
+
     public void Setup(FairyData fairy)
     {
         Role = fairy.role;
@@ -77,6 +84,7 @@ public partial class Unit : MonoBehaviour
         range = RoleRange[(int)Role];
         interval = RoleInterval[(int)Role];
         shoots = Role == Role.Ranged || Role == Role.Healer;
+        agent.acceleration = 9f; // 모퉁이를 둥글게 돈다
 
         Skills.PaintBody(body, Skills.RoleColors[(int)Role]);
 

@@ -10,7 +10,10 @@ using UnityEngine.UI;
 public class Battle : MonoBehaviour
 {
     // 탱커, 근접, 원거리, 회복이 서는 앞뒤 자리 (임시 값)
-    static readonly float[] RoleDepth = { 0f, -1f, -2.3f, -3.5f };
+    static readonly float[] RoleDepth = { -0.2f, -1f, -2.9f, -3.7f };
+    // 돌담이 놓인 좌우 자리. 앞줄은 탱커와 근접, 뒷줄은 원거리와 회복이 쓴다
+    static readonly float[] FrontWalls = { -1.5f, 1.5f };
+    static readonly float[] BackWalls = { -3f, 0f, 3f };
     public const float WaveGap = 8f;       // 웨이브마다 앞으로 걸어가는 거리
     const float EnemyDistance = 7f; // 요정이 다음 자리에 닿을 때쯤 적이 이만큼 앞까지 와 있다
     const float MarchSeconds = 2.4f; // 다음 자리까지 걸어가는 데 걸리는 시간
@@ -45,7 +48,6 @@ public class Battle : MonoBehaviour
     int stage;
     readonly List<Unit> team = new List<Unit>();
     readonly Dictionary<Unit, FairyData> fairyOf = new Dictionary<Unit, FairyData>();
-    readonly Dictionary<Unit, Vector3> formation = new Dictionary<Unit, Vector3>();
 
     void Start()
     {
@@ -61,7 +63,6 @@ public class Battle : MonoBehaviour
                 var place = new Vector3(RoleDepth[(int)sameRole.Key], 0f, side);
                 var unit = Instantiate(fairyPrefab, place, Quaternion.Euler(0f, 90f, 0f));
                 unit.Setup(fairies[i]);
-                formation[unit] = place;
                 fairyOf[unit] = fairies[i];
                 team.Add(unit);
             }
@@ -98,7 +99,7 @@ public class Battle : MonoBehaviour
             {
                 progress.text = $"스테이지 {stage}    " + (Stages.HasBoss(stage, wave) ? "보스" : $"{wave} / {Stages.WaveCount(stage)}");
                 front += WaveGap;
-                foreach (var unit in team) unit.Rally = formation[unit] + Vector3.right * front;
+                SpreadOut(front);
                 Spawn(Stages.Enemies(stage, wave), stage, front + EnemyDistance); // 걸어가는 동안 적도 다가온다
                 yield return null; // 적이 목록에 들어갈 때까지
                 while (Unit.Alive(false).Any() && Unit.Alive(true).Any()) yield return null;
@@ -117,7 +118,7 @@ public class Battle : MonoBehaviour
             Earn(Economy.StageClear(stage));
             if (team.Any(u => !u.enabled)) clean = false;
             foreach (var unit in team.Where(u => !u.enabled))
-                unit.Revive(formation[unit] + Vector3.right * front, ReviveHealth);
+                unit.Revive(unit.Rally, ReviveHealth);
         }
 
         stage = Stages.Count;
@@ -163,6 +164,22 @@ public class Battle : MonoBehaviour
     {
         string names = string.Join(", ", fairies.Select(f => f.name));
         return names == "" ? "없어요" : names;
+    }
+
+    // 저마다 다른 담 뒤로 보낸다. 웨이브마다 길을 새로 고르되, 반대쪽 끝까지 가로지르지는 않는다
+    void SpreadOut(float front)
+    {
+        foreach (var row in team.GroupBy(u => u.Role == Role.Ranged || u.Role == Role.Healer))
+        {
+            var walls = row.Key ? BackWalls : FrontWalls;
+            int count = row.Count(), perWall = (count + walls.Length - 1) / walls.Length;
+            float middle = row.Average(u => u.Rally.z);
+            var lanes = walls.SelectMany(z => Enumerable.Range(0, perWall).Select(i => z + (i - (perWall - 1) / 2f) * 3f / perWall))
+                .OrderBy(z => UnityEngine.Random.value + (Mathf.Abs(z - middle) > 4f ? 1f : 0f)).Take(count).OrderBy(z => z).ToList();
+            var units = row.OrderBy(u => u.Rally.z + UnityEngine.Random.Range(-1.5f, 1.5f)).ToList();
+            for (int i = 0; i < count; i++)
+                units[i].Head(new Vector3(front + RoleDepth[(int)units[i].Role], 0f, lanes[i] + UnityEngine.Random.Range(-0.3f, 0.3f)));
+        }
     }
 
     void Spawn(EnemyKind[] kinds, int stage, float x)
