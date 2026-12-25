@@ -21,7 +21,7 @@ public class Battle : MonoBehaviour
     const float ReviveHealth = 0.3f; // 다시 일어날 때의 체력 비율 (임시 값)
     const float HoverPixels = 70f;  // 1080p 기준
 
-    const float RetreatSeconds = 3f; // 이 안에 한 번 더 눌러야 돌아간다
+    const float RetreatSeconds = 3f; // 쓰러진 요정이 있으면 이 안에 한 번 더 눌러야 돌아간다
 
     const float DarkSeconds = 0.4f;
 
@@ -213,7 +213,7 @@ public class Battle : MonoBehaviour
     // 살아 있는 요정은 지키고, 그때 쓰러져 있던 요정은 사라진다. 끝없는 모드에서는 모두 돌아온다
     void Retreat()
     {
-        if (Time.time >= retreatUntil)
+        if (Time.time >= retreatUntil && Left().Any())
         {
             retreatUntil = Time.time + RetreatSeconds;
             return;
@@ -304,10 +304,10 @@ public class Battle : MonoBehaviour
         if (result.activeSelf) return;
         journey.value = Mathf.MoveTowards(journey.value, Progress, Time.deltaTime * 0.05f);
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Pause(!pausePanel.activeSelf);
-        bool sure = Time.time < retreatUntil;
+        bool sure = Time.time < retreatUntil && Left().Any();
         retreatLabel.SetActive(!sure);
         retreatSureLabel.gameObject.SetActive(sure);
-        if (sure) retreatSureLabel.text = Left().Any() ? $"{Left().Count()}명 두고 돌아가기" : "정말 돌아가기";
+        if (sure) retreatSureLabel.text = $"{Left().Count()}명 두고 돌아가기";
         if (Mouse.current == null || pausePanel.activeSelf) return;
         Vector2 cursor = Mouse.current.position.ReadValue();
         float reach = HoverPixels * Screen.height / 1080f;
