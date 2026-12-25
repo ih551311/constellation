@@ -2,36 +2,55 @@ using System.Linq;
 
 public enum EnemyKind { Melee, Ranged, Fast, Tough, Boss }
 
-// 첫째 묶음(1~10)의 웨이브별 적 구성. 글자 하나가 적 한 마리다.
-// M 근접형, R 원거리형, F 빠른 적, T 단단한 적, B 보스
+// 웨이브 20개의 적 구성. 웨이브 하나는 스테이지 10개, 스테이지 하나는 적 무리 3개다.
+// 글자 하나가 적 한 마리다. M 근접형, R 원거리형, F 빠른 적, T 단단한 적, B 보스
 public static class Stages
 {
-    // 임시 값: 21번에서 맞춘다.
-    static readonly string[][] waves =
+    public const int PerWave = 10;
+    public const int GroupsPerStage = 3;
+    public const int GroupsPerWave = PerWave * GroupsPerStage;
+
+    public static readonly string[] WaveNames =
     {
-        new[] { "M", "M", "MM" },
-        new[] { "M", "MM", "MF" },
-        new[] { "MM", "MF", "MMF" },
-        new[] { "MR", "MM", "MRF" },
-        new[] { "MMF", "MRR", "MMRF" },
-        new[] { "T", "MMR", "TFF" },
-        new[] { "TM", "MRRF", "TMF" },
-        new[] { "TMR", "MMFF", "TMRF" },
-        new[] { "TMRF", "MMRRF", "TTF" },
-        new[] { "TMMR", "TMRFF", "BRR" },
+        "첫 어둠", "빠른 무리", "숨은 사수", "단단한 벽", "모두 함께", "기습", "벽 뒤 사수", "몰려온 떼", "질주", "큰 고비",
+        "화살비", "벽과 질주", "긴 대열", "철벽", "폭풍", "빗속 질주", "요새", "검은 파도", "정예", "두 보스",
     };
 
-    public static int Count => waves.Length;
+    // 스테이지 5와 9가 고비, 6은 쉬어 가는 곳, 10은 보스다. 짜는 규칙은 docs/Level_Design.md에 있다
+    static readonly string[][] waves =
+    {
+        new[] { "M M MM", "M MM MF", "MM MF MMF", "MR MM MRF", "MMF MRR MMRF", "T MMR TFF", "TM MRRF TMF", "TMR MMFF TMRF", "TMRF MMRRF TTF", "TMMR TMRFF BRR" }, // 1 첫 어둠
+        new[] { "MF FFF MFF", "MF MFF MFF", "MF MFF MFFF", "MFF MFFF MMFF", "MFF MFFF MMFFF", "MF MFF MFFF", "MFF MFFF MMFF", "MFFF MFFFF MMFFF", "MMFF MFFFF MMFFFFF", "MMF MFFF BRR" }, // 2 빠른 무리
+        new[] { "R MR MR", "MR MR MRR", "MR MR MMR", "MR MRR MRR", "MMR MRR MMRR", "MR MR MRR", "MR MRR MMRR", "MMR MRR MMRR", "MRR MMRR MMRRR", "MR MRR BRR" }, // 3 숨은 사수
+        new[] { "M T MM", "MM T TM", "T T TM", "MM TM TMM", "T TM TMM", "T MMM TM", "T TM TMM", "TM TM TT", "MMM TT TMMM", "T TM BRR" }, // 4 단단한 벽
+        new[] { "MF FFR TF", "MR MFR TM", "MR TF MFRR", "T MFFR TMF", "MFFR TFR TMFR", "MR MFR TM", "MFR TF MFFRR", "TM MFFFR TMFR", "TR MMFFR TMMFR", "TF MFRR BT" }, // 5 모두 함께
+        new[] { "FR FFR FFFR", "FR FFR FFRR", "FFR FFFR FFRR", "FFR FFRR FFFRR", "FFFR FFFRR FFFRRR", "FFR FFFR FFRR", "FFR FFRR FFFRR", "FFFR FFFRR FFFRRR", "FFFFR FFFFRR FFFRRRR", "FFFR FFRR BRR" }, // 6 기습
+        new[] { "RR T RRR", "T T RRR", "T TR RRRR", "T TR TRR", "TR TRR TRRR", "T RRR TR", "T TR TRR", "RRR TRR TTR", "TR TRR TRRRR", "TR TR BRRR" }, // 7 벽 뒤 사수
+        new[] { "MM MMF MMFF", "MMF MMM MMMM", "MMF MMMF MMMMF", "MMFF MMMM MMMMF", "MMMF MMMMF MMMMMF", "MMF MMFF MMMM", "MMFF MMMM MMMMF", "MMMF MMMMF MMMMMF", "MMMFF MMMMMF MMMMMMF", "MMMF MMMFF BMMM" }, // 8 몰려온 떼
+        new[] { "FFF FFFF TF", "FFFF FFFF TFF", "FFFF TFF FFFFFFF", "TF FFFFFF TFFFF", "TFF FFFFFFF TFFFFF", "FFFF TF FFFFFF", "TF FFFFFF TFFFF", "FFFFF TFFF TFFFFF", "FFFFFF TFFFFF TFFFFFFF", "TFF FFFFFF BFFF" }, // 9 질주
+        new[] { "MR TF MMFR", "T TR MMFFR", "TF TR TMR", "MFFR TMR TMMR", "TFR TMFR TMMFR", "MFR TR TMF", "MFFR TMR TMFR", "TFR TMFR TMMMR", "TFFR TMMR TMMFRR", "TR TMFF BTT" }, // 10 큰 고비
+        new[] { "RR FRR FRRR", "FRR RRR FRRR", "FRR FRRR FRRRR", "FFRR RRRR FFRRRR", "RRRR FFFRRR RRRRRR", "FRR FFRR RRRR", "FFRR RRRR FFRRRR", "RRRR FRRRR FFFRRRR", "RRRR FRRRRR FFFRRRRR", "FRRR RRRR BRRR" }, // 11 화살비
+        new[] { "FFF TF TFF", "TF TFF TFFF", "TF TFF TTF", "TFF TFFF TFFFFF", "TFFF TTF TTFFF", "TF TFF TFFF", "TFF TFFF TTF", "TFFF TTF TFFFFFF", "TT TFFFFF TTFFFF", "TFF TT BTFF" }, // 12 벽과 질주
+        new[] { "MR MMR MMRR", "MMR MRR MMMR", "MRR MMMR MMRRR", "MMMR MMRR MMMRRR", "MMRR MMMRR MMMMRRR", "MMR MMRR MMMRR", "MRR MMMR MMMRRR", "MMRR MMMRR MMMMRRR", "MMMRR MMMRRR MMMMRRRR", "MMMR MMRRR BMMR" }, // 13 긴 대열
+        new[] { "T TR TR", "T TR TT", "TR TRR TTR", "TR TT TTR", "TT TTR TTT", "TR TR TT", "TR TT TTR", "TT TTR TTT", "TT TTR TTTR", "TR TT BTT" }, // 14 철벽
+        new[] { "MFF MFFR MFFFR", "MFFR MFFFR MFFFRR", "MFFR MFFFFR MMFFFFR", "MFFFR MFFFRR MMFFFFFR", "MFFRR MMFFFFR MMFFFFRR", "MFFR MFFFR MMFFFR", "MFFFR MFFFRR MMFFFFFR", "MFFRR MMFFFFR MFFFFFRR", "MMFFFR MMFFFFRR MFFFFFRR", "MMFFR MFFFFFR BFFFF" }, // 15 폭풍
+        new[] { "FFFR FFRR FFFRR", "FFRR FFFRR FFFFRR", "FFRR FFFFRR FFFFRRR", "FFFRR FFFFRR FFFFFRRR", "FFFFRR FFFRRRR FFFFFRRR", "FFFR FFFRR FFFRRR", "FFFRR FFFFRR FFFFFRRR", "FFFFRR FFFFRRR FFFFRRRR", "FFFFFRR FFFFRRRR FFFFFRRR", "FFFRR FFFFFRR BRRFF" }, // 16 빗속 질주
+        new[] { "RRR TR TT", "TR TRR TRRR", "TR TT TRRR", "TRR TT TTRR", "TRR TRRR TTTR", "TR TRR TRRR", "TR TRRR TTRR", "TT TRRR TTRRR", "TTR TTRR TTRRRR", "TT TRRR BTRR" }, // 17 요새
+        new[] { "MMFF MMFFF MMMMF", "MMFF MMFFFF MMMMFF", "MMFFF MMMMFF MMMMFFF", "MMMFF MMMFFFF MMMMMFFF", "MMMFFF MMMMFFFF MMMMMFFF", "MMFF MMFFFF MMMMFFF", "MMMFF MMMMFF MMMMFFFF", "MMMFFF MMMMFFFF MMMMMFFF", "MMMMFFF MMMMFFFF MMMMFFFF", "MMMFF MMMMFFF BMMMM" }, // 18 검은 파도
+        new[] { "TF MFRR TMFR", "TFF TMR TMFFR", "TFR TMFR TTFR", "TMFF TMRR TMFFFRR", "TTF TMFFRR TTMMFR", "TFF TRR TMFFR", "TMR TMFFR TTFFR", "TMFR TMFFRR TTMFFR", "TMFRR TTMFFF TTMFRRR", "TMFF TMFRR BTRF" }, // 19 정예
+        new[] { "MFFR TMF TMFR", "TR MMFFR TTR", "MMFFR TMFR TMFFRR", "TMFF TMFRR TTMFR", "TMFR TMMFFR TMMFFFRR", "TR TMFR TMMFR", "TFFR MMMFFR TTMFR", "TMFR TMFFRR TTMFFFR", "TMMFR TMMFFRR TTMFFFRR", "TMFR TMMFR BB" }, // 20 두 보스
+    };
 
-    public static int TotalWaves => waves.Sum(stage => stage.Length);
+    public static int WaveCount => waves.Length;
 
-    public static int WaveCount(int stage) => waves[stage - 1].Length;
+    public static EnemyKind[] Enemies(int wave, int stage, int group) =>
+        waves[wave - 1][stage - 1].Split(' ')[group - 1].Select(letter => (EnemyKind)"MRFTB".IndexOf(letter)).ToArray();
 
-    public static EnemyKind[] Enemies(int stage, int wave) =>
-        waves[stage - 1][wave - 1].Select(letter => (EnemyKind)"MRFTB".IndexOf(letter)).ToArray();
+    public static bool HasBoss(int wave, int stage, int group) => Enemies(wave, stage, group).Contains(EnemyKind.Boss);
 
-    public static bool HasBoss(int stage, int wave) => waves[stage - 1][wave - 1].Contains("B");
+    // 적의 체력과 공격력에 곱하는 수. 새 웨이브는 앞 웨이브의 중간쯤에서 시작한다 (임시 값)
+    public static float Power(int wave, int stage) => 0.6f + 0.36f * (wave - 1) + 0.1f * (stage - 1);
 
-    // 스테이지가 오를수록 적의 체력과 공격력이 커진다 (임시 값)
-    public static float Power(int stage) => 0.6f + 0.1f * (stage - 1);
+    // 끝없는 모드는 쉬지 않고 계속 세진다
+    public static float EndlessPower(int stage) => 0.6f + 0.1f * (stage - 1);
 }

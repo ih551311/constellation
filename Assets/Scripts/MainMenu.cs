@@ -5,7 +5,7 @@ using UnityEngine.UI;
 // 제목 화면과 로비, 로비에서 여는 화면들 중 하나를 켜서 보여준다.
 public class MainMenu : MonoBehaviour
 {
-    public enum Page { Title, Lobby, Squad, Fairies, Shop, Achievements, Options }
+    public enum Page { Title, Lobby, Squad, Fairies, Shop, Achievements, Options, Waves }
 
     static Page current = Page.Title;
 
@@ -45,7 +45,7 @@ public class MainMenu : MonoBehaviour
     {
         for (int i = 0; i < pages.Length; i++) pages[i].gameObject.SetActive(i == (int)current);
         pages[(int)current].Refresh();
-        currencies.SetActive(current != Page.Title && current != Page.Squad && current != Page.Options);
+        currencies.SetActive(current != Page.Title && current != Page.Squad && current != Page.Options && current != Page.Waves);
         coins.text = Data.coins.ToString("N0");
         gems.text = Data.gems.ToString("N0");
         films.text = Data.films.ToString("N0");

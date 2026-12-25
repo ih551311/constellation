@@ -14,16 +14,19 @@ public class SquadPage : MenuPage
     public CardRow cards;
     public Text gems;
     public Text count;
+    public Text heading;
+    public Text warning;
     public Button deploy;
 
     readonly List<FairyData> squad = new List<FairyData>();
     readonly List<FairyData> guarded = new List<FairyData>();
 
-    int GuardCost => guarded.Count * Economy.GuardGems;
+    // 끝없는 모드에서는 요정을 잃지 않으므로 지킬 필요가 없다
+    int GuardCost => Battle.endless ? 0 : guarded.Count * Economy.GuardGems;
 
     protected override void Connect()
     {
-        back.onClick.AddListener(() => menu.Show(MainMenu.Page.Lobby));
+        back.onClick.AddListener(() => menu.Show(MainMenu.Page.Waves));
         takePhoto.onClick.AddListener(menu.TakePhoto);
         deploy.onClick.AddListener(Deploy);
         cards.Connect(Pick, menu.Refresh);
@@ -36,6 +39,8 @@ public class SquadPage : MenuPage
         guarded.RemoveAll(f => !squad.Contains(f));
 
         bool any = Data.fairies.Count > 0;
+        heading.text = Battle.endless ? "끝없는 모드" : $"웨이브 {Battle.wave}   {Stages.WaveNames[Battle.wave - 1]}";
+        warning.text = Battle.endless ? "지면 번 코인을 모두 잃어요" : "지면 지키지 않은 요정은 모두 사라져요";
         noFairies.SetActive(!any);
         content.SetActive(any);
         if (!any) return;
@@ -44,7 +49,7 @@ public class SquadPage : MenuPage
         foreach (var card in cards.cards)
         {
             bool on = guarded.Contains(card.Fairy);
-            card.ShowGuard(squad.Contains(card.Fairy), on, on || Data.gems >= GuardCost + Economy.GuardGems);
+            card.ShowGuard(!Battle.endless && squad.Contains(card.Fairy), on, on || Data.gems >= GuardCost + Economy.GuardGems);
         }
         gems.text = (Data.gems - GuardCost).ToString("N0");
         count.text = $"{squad.Count} / {Data.squadSize}명";

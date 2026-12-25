@@ -26,7 +26,8 @@ public static class Economy
 
     public static int Kill(EnemyKind kind, float power) => Mathf.RoundToInt(KillCoins[(int)kind] * power);
 
-    public static int StageClear(int stage) => 20 + 10 * stage;
+    // 뒤쪽 웨이브일수록 더 준다
+    public static int StageClear(int stage, int wave) => Mathf.RoundToInt((20 + 10 * stage) * (1f + 0.2f * (wave - 1)));
 
     // 요정도 필름도 없고 코인도 모자라면 더 할 수 있는 것이 없으므로 필름을 하나 준다
     public static bool GiveFreeFilm(SaveData save)

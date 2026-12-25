@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// 묶음 하나를 진행한다. 대형을 갖춰 걸어가고, 적 무리를 만나 싸우기를 되풀이한다.
+// 웨이브 하나나 끝없는 모드를 진행한다. 대형을 갖춰 걸어가고, 적 무리를 만나 싸우기를 되풀이한다.
 public class Battle : MonoBehaviour
 {
     // 탱커, 근접, 원거리, 회복이 서는 앞뒤 자리 (임시 값)
@@ -14,15 +14,20 @@ public class Battle : MonoBehaviour
     // 돌담이 놓인 좌우 자리. 앞줄은 탱커와 근접, 뒷줄은 원거리와 회복이 쓴다
     static readonly float[] FrontWalls = { -1.5f, 1.5f };
     static readonly float[] BackWalls = { -3f, 0f, 3f };
-    public const float WaveGap = 8f;       // 웨이브마다 앞으로 걸어가는 거리
+    public const float GroupGap = 8f;      // 적 무리마다 앞으로 걸어가는 거리
     const float EnemyDistance = 7f; // 요정이 다음 자리에 닿을 때쯤 적이 이만큼 앞까지 와 있다
     const float MarchSeconds = 2.4f; // 다음 자리까지 걸어가는 데 걸리는 시간
-    const float WaveHeal = 0.15f;   // 웨이브를 끝낼 때마다 회복하는 체력 비율 (임시 값)
+    const float GroupHeal = 0.15f;  // 무리를 물리칠 때마다 회복하는 체력 비율 (임시 값)
     const float ReviveHealth = 0.3f; // 다시 일어날 때의 체력 비율 (임시 값)
     const float HoverPixels = 70f;  // 1080p 기준
 
     const float RetreatSeconds = 3f; // 이 안에 한 번 더 눌러야 후퇴한다
 
+    const float LapLength = GroupGap * Stages.GroupsPerWave; // 전장의 길이. 끝없는 모드에서는 여기까지 오면 처음 자리로 돌아간다
+    const float DarkSeconds = 0.4f;
+
+    public static int wave = 1; // 웨이브 고르기에서 고른 웨이브
+    public static bool endless;
     public static int[] squad; // 출전 편성에서 고른 요정의 번호
     public static int[] guarded = new int[0]; // 보석으로 지키기로 한 요정의 번호
     public static bool bossFell;
@@ -31,6 +36,9 @@ public class Battle : MonoBehaviour
     public Unit enemyPrefab;
     public Unit bossPrefab;
     public Text progress;
+    public Slider journey; // 스테이지 10개 가운데 어디까지 왔는지
+    public Transform flag; // 끝없는 모드의 최고 기록 자리
+    public Image dark;     // 처음 자리로 돌아갈 때 화면을 가린다
     public Text coinCount;
     public GameObject progressPanel; // 결과가 나오면 숨긴다
     public GameObject coinPanel;
@@ -55,6 +63,8 @@ public class Battle : MonoBehaviour
     bool clean = true; // 아직 아무도 쓰러지지 않았다
     SaveData save;
     int stage;
+    int best; // 출전하기 전의 최고 기록
+    int cleared; // 이번 스테이지 묶음에서 물리친 무리 수
     float retreatUntil; // 이때까지 한 번 더 누르면 후퇴한다
     readonly List<Unit> team = new List<Unit>();
     readonly Dictionary<Unit, FairyData> fairyOf = new Dictionary<Unit, FairyData>();
@@ -66,6 +76,9 @@ public class Battle : MonoBehaviour
         bossFell = false;
         result.SetActive(false); // 에디터에서 켜 둔 채 저장했어도
         Pause(false);
+        dark.canvasRenderer.SetAlpha(0f);
+        best = save.bestStage;
+        PlaceFlag(0);
         foreach (var sameRole in Team().GroupBy(f => f.role))
         {
             var fairies = sameRole.ToList();
@@ -82,7 +95,7 @@ public class Battle : MonoBehaviour
         retreat.onClick.AddListener(Retreat);
         pause.onClick.AddListener(() => Pause(true));
         resume.onClick.AddListener(() => Pause(false));
-        again.onClick.AddListener(() => MainMenu.Open(MainMenu.Page.Squad));
+        again.onClick.AddListener(() => MainMenu.Open(MainMenu.Page.Waves));
         lobby.onClick.AddListener(() => MainMenu.Open(MainMenu.Page.Lobby));
         StartCoroutine(Advance());
     }
@@ -107,14 +120,30 @@ public class Battle : MonoBehaviour
     IEnumerator Advance()
     {
         float front = 0f;
-        for (stage = 1; stage <= Stages.Count; stage++)
+        for (stage = 1; endless || stage <= Stages.PerWave; stage++)
         {
-            for (int wave = 1; wave <= Stages.WaveCount(stage); wave++)
+            int part = (stage - 1) % Stages.PerWave + 1; // 웨이브 안에서 몇 번째 스테이지인지
+            int lap = (stage - 1) / Stages.PerWave;
+            int now = endless ? lap % Stages.WaveCount + 1 : wave;
+            if (part == 1 && lap > 0)
             {
-                progress.text = $"스테이지 {stage}    " + (Stages.HasBoss(stage, wave) ? "보스" : $"{wave} / {Stages.WaveCount(stage)}");
-                front += WaveGap;
+                yield return GoBack(lap);
+                front = 0f;
+            }
+
+            if (endless && stage > save.bestStage)
+            {
+                save.bestStage = stage; // 도중에 게임을 꺼도 기록은 남는다
+                save.Save();
+            }
+
+            for (int group = 1; group <= Stages.GroupsPerStage; group++)
+            {
+                cleared = (part - 1) * Stages.GroupsPerStage + group - 1;
+                progress.text = (endless ? "끝없는 모드" : $"웨이브 {wave}") + $"   스테이지 {stage}" + (Stages.HasBoss(now, part, group) ? "   보스" : "");
+                front += GroupGap;
                 SpreadOut(front);
-                Spawn(Stages.Enemies(stage, wave), stage, front + EnemyDistance); // 걸어가는 동안 적도 다가온다
+                Spawn(Stages.Enemies(now, part, group), endless ? Stages.EndlessPower(stage) : Stages.Power(wave, stage), front + EnemyDistance); // 걸어가는 동안 적도 다가온다
                 yield return null; // 적이 목록에 들어갈 때까지
                 while (Unit.Alive(false).Any() && Unit.Alive(true).Any()) yield return null;
 
@@ -126,24 +155,51 @@ public class Battle : MonoBehaviour
                     Finish("모두 쓰러졌어요", team);
                     yield break;
                 }
-                foreach (var unit in Unit.Alive(true)) unit.HealRatio(WaveHeal);
+                foreach (var unit in Unit.Alive(true)) unit.HealRatio(GroupHeal);
             }
 
-            Earn(Economy.StageClear(stage));
+            cleared++;
+            Earn(Economy.StageClear(part, endless ? lap + 1 : wave));
             if (team.Any(u => !u.enabled)) clean = false;
             foreach (var unit in team.Where(u => !u.enabled))
                 unit.Revive(unit.Rally, ReviveHealth);
         }
 
-        stage = Stages.Count;
-        save.clearedBundles = Mathf.Max(save.clearedBundles, 1);
+        stage = Stages.PerWave;
+        string opened = wave == Stages.WaveCount ? "모든 웨이브를 깼어요. 업데이트 준비 중이에요"
+            : wave <= save.clearedBundles ? ""
+            : wave == 1 ? "다음 웨이브와 끝없는 모드가 열렸어요" : "다음 웨이브가 열렸어요";
+        save.clearedBundles = Mathf.Max(save.clearedBundles, wave);
         if (clean) save.cleanClears++;
         retreat.interactable = false;
         yield return new WaitForSeconds(1.2f);
-        Finish("첫째 묶음을 깼어요", Enumerable.Empty<Unit>());
+        Finish($"웨이브 {wave} 완료", Enumerable.Empty<Unit>(), opened);
     }
 
-    // 살아 있는 요정은 지키고, 그때 쓰러져 있던 요정은 사라진다
+    // 끝없는 모드: 화면이 어두운 사이에 팀을 전장의 처음 자리로 옮긴다
+    IEnumerator GoBack(int lap)
+    {
+        dark.CrossFadeAlpha(1f, DarkSeconds, false);
+        yield return new WaitForSeconds(DarkSeconds);
+        foreach (var shot in FindObjectsByType<Projectile>(FindObjectsSortMode.None)) Destroy(shot.gameObject); // 두고 가면 팀을 쫓아온다
+        foreach (var unit in team) unit.Shift(-LapLength);
+        Camera.main.transform.position += Vector3.left * LapLength;
+        PlaceFlag(lap);
+        cleared = 0;
+        journey.value = 0f;
+        dark.CrossFadeAlpha(0f, DarkSeconds, false);
+    }
+
+    // 최고 기록 스테이지가 끝나는 자리에 세운다. 지나가면 새 기록이다
+    void PlaceFlag(int lap)
+    {
+        flag.gameObject.SetActive(endless && best > 0 && best / Stages.PerWave == lap);
+        var place = flag.position;
+        place.x = (best % Stages.PerWave * Stages.GroupsPerStage + 0.5f) * GroupGap;
+        flag.position = place;
+    }
+
+    // 살아 있는 요정은 지키고, 그때 쓰러져 있던 요정은 사라진다. 끝없는 모드에서는 모두 돌아온다
     void Retreat()
     {
         if (Time.time >= retreatUntil)
@@ -161,16 +217,20 @@ public class Battle : MonoBehaviour
         Time.timeScale = on ? 0f : 1f;
     }
 
-    void Finish(string title, IEnumerable<Unit> lostUnits)
+    void Finish(string title, IEnumerable<Unit> lostUnits, string note = "")
     {
         Time.timeScale = 0f;
+        if (endless) lostUnits = Enumerable.Empty<Unit>();
         var lost = lostUnits.Select(u => fairyOf[u]).Where(f => !guarded.Contains(save.fairies.IndexOf(f))).ToList();
         var kept = team.Select(u => fairyOf[u]).Except(lost);
         save.fairies.RemoveAll(lost.Contains);
         save.coins += earned;
         if (bossFell) save.bossKills++;
+        if (note == "") note = $"스테이지 {stage}까지 갔어요";
+        if (endless) note = stage > best ? $"새 기록, {note}" : $"{note} (최고 기록 {best})";
         save.Save();
 
+        dark.gameObject.SetActive(false);
         progressPanel.SetActive(false);
         coinPanel.SetActive(false);
         resultCoins.text = earned.ToString("N0");
@@ -179,7 +239,7 @@ public class Battle : MonoBehaviour
         pausePanel.SetActive(false); // 끝나는 순간에 멈췄더라도
         deck.gameObject.SetActive(false);
         resultTitle.text = title;
-        resultReached.text = $"스테이지 {stage}까지 갔어요";
+        resultReached.text = note;
         resultKept.text = Names(kept);
         resultLost.text = Names(lost);
         result.SetActive(true);
@@ -193,7 +253,7 @@ public class Battle : MonoBehaviour
         return names == "" ? "없어요" : names;
     }
 
-    // 저마다 다른 담 뒤로 보낸다. 웨이브마다 길을 새로 고르되, 반대쪽 끝까지 가로지르지는 않는다
+    // 저마다 다른 담 뒤로 보낸다. 무리마다 길을 새로 고르되, 반대쪽 끝까지 가로지르지는 않는다
     void SpreadOut(float front)
     {
         foreach (var row in team.GroupBy(u => u.Role == Role.Ranged || u.Role == Role.Healer))
@@ -209,7 +269,7 @@ public class Battle : MonoBehaviour
         }
     }
 
-    void Spawn(EnemyKind[] kinds, int stage, float x)
+    void Spawn(EnemyKind[] kinds, float power, float x)
     {
         // 단단한 적과 근접형이 앞, 원거리형이 뒤에 오도록 세운다
         var order = kinds.OrderBy(k => k == EnemyKind.Ranged).ToArray();
@@ -217,7 +277,7 @@ public class Battle : MonoBehaviour
         {
             int row = i / 3, inRow = Mathf.Min(3, order.Length - row * 3);
             var place = new Vector3(x + row * 1.8f + Unit.Speed(order[i]) * MarchSeconds, 0f, (i % 3 - (inRow - 1) / 2f) * 1.9f);
-            Instantiate(order[i] == EnemyKind.Boss ? bossPrefab : enemyPrefab, place, Quaternion.Euler(0f, -90f, 0f)).Setup(order[i], Stages.Power(stage));
+            Instantiate(order[i] == EnemyKind.Boss ? bossPrefab : enemyPrefab, place, Quaternion.Euler(0f, -90f, 0f)).Setup(order[i], power);
         }
     }
 
@@ -225,6 +285,7 @@ public class Battle : MonoBehaviour
     {
         coinCount.text = earned.ToString("N0");
         if (result.activeSelf) return;
+        journey.value = Mathf.MoveTowards(journey.value, (float)cleared / Stages.GroupsPerWave, Time.deltaTime * 0.05f);
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Pause(!pausePanel.activeSelf);
         bool sure = Time.time < retreatUntil;
         retreatLabel.SetActive(!sure);

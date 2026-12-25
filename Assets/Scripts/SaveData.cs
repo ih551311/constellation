@@ -16,13 +16,14 @@ public class SaveData
     public int coins = 300; // 임시 값: 처음에 주는 코인
     public int gems;
     public int films = 1;
-    public int clearedBundles; // 깬 묶음 수
+    public int clearedBundles; // 깬 웨이브 수. 저장 파일에 들어가므로 이름을 바꾸지 않는다
+    public int bestStage; // 끝없는 모드에서 가장 멀리 간 스테이지
 
     // 업적
     public List<int> foundSigns = new List<int>(); // 밤하늘에서 찾은 별자리
     public List<string> metSkills = new List<string>();
     public int bossKills;
-    public int cleanClears; // 아무도 쓰러지지 않고 묶음을 깬 횟수
+    public int cleanClears; // 아무도 쓰러지지 않고 웨이브를 깬 횟수
     public List<string> achieved = new List<string>();
     public List<string> rewarded = new List<string>();
 

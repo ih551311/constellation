@@ -1,0 +1,37 @@
+using UnityEngine.UI;
+
+// 웨이브 고르기. 앞 웨이브를 깨야 다음 웨이브가 열린다.
+public class WavesPage : MenuPage
+{
+    public Button back;
+    public Slider journey; // 웨이브 20개 가운데 몇 개를 깼는지
+    public Text count;
+    public WaveButton[] waves;
+    public Button endless;
+
+    protected override void Connect()
+    {
+        back.onClick.AddListener(() => menu.Show(MainMenu.Page.Lobby));
+        endless.onClick.AddListener(() => Pick(Battle.wave, true));
+        for (int i = 0; i < waves.Length; i++)
+        {
+            int wave = i + 1;
+            waves[i].button.onClick.AddListener(() => Pick(wave, false));
+        }
+    }
+
+    public override void Refresh()
+    {
+        for (int i = 0; i < waves.Length; i++) waves[i].Show(i + 1, Data.clearedBundles);
+        journey.value = (float)Data.clearedBundles / Stages.WaveCount;
+        count.text = $"{Data.clearedBundles} / {Stages.WaveCount}";
+        Ui.Enable(endless, Data.clearedBundles > 0);
+    }
+
+    void Pick(int wave, bool forever)
+    {
+        Battle.wave = wave;
+        Battle.endless = forever;
+        menu.Show(MainMenu.Page.Squad);
+    }
+}

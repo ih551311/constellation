@@ -20,7 +20,7 @@ public class LobbyPage : MenuPage
     protected override void Connect()
     {
         sky.gameObject.SetActive(false); // 에디터에서 켜 둔 채 저장했어도 로비에서만 보인다
-        deploy.onClick.AddListener(() => menu.Show(MainMenu.Page.Squad));
+        deploy.onClick.AddListener(() => menu.Show(MainMenu.Page.Waves));
         photo.onClick.AddListener(menu.TakePhoto);
         fairies.onClick.AddListener(() => menu.Show(MainMenu.Page.Fairies));
         shop.onClick.AddListener(() => menu.Show(MainMenu.Page.Shop));

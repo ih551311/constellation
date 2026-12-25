@@ -55,7 +55,7 @@ public static class BattleSceneBuilder
         {
             var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ground.name = "Ground";
-            ground.transform.localScale = new Vector3(320f, 1f, 14f); // 웨이브 30개를 걸어갈 길이
+            ground.transform.localScale = new Vector3(320f, 1f, 14f); // 적 무리 30개를 만날 길이
             ground.transform.position = new Vector3(140f, -0.5f, 0f);
             ground.GetComponent<Renderer>().sharedMaterial = Paint("Ground", new Color(0.66f, 0.72f, 0.83f));
             var surface = ground.AddComponent<NavMeshSurface>();
@@ -153,7 +153,7 @@ public static class BattleSceneBuilder
         }
     }
 
-    // 임시 엄폐물: 웨이브마다 싸우는 자리 앞에 낮은 돌담을 놓는다. 앞줄은 탱커와 근접, 뒷줄은 원거리와 회복이 쓴다.
+    // 임시 엄폐물: 적 무리마다 싸우는 자리 앞에 낮은 돌담을 놓는다. 앞줄은 탱커와 근접, 뒷줄은 원거리와 회복이 쓴다.
     // 쉬는 자리가 담 사이 틈을 막지 않도록 줄을 엇갈리게 둔다
     static void BuildCovers()
     {
@@ -161,9 +161,9 @@ public static class BattleSceneBuilder
         var stone = Paint("Stone", new Color(0.62f, 0.55f, 0.5f));
         var random = new System.Random(5);
         float Between(float a, float b) => a + (b - a) * (float)random.NextDouble();
-        for (int wave = 1; wave <= Stages.TotalWaves; wave++)
+        for (int group = 1; group <= Stages.GroupsPerWave; group++)
         {
-            float front = wave * Battle.WaveGap;
+            float front = group * Battle.GroupGap;
             foreach (var place in new[] { new Vector2(1f, -1.5f), new Vector2(1f, 1.5f), new Vector2(-1.6f, -3f), new Vector2(-1.6f, 0f), new Vector2(-1.6f, 3f) })
             {
                 var cover = new GameObject("Cover", typeof(Cover), typeof(NavMeshObstacle));

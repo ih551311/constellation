@@ -20,8 +20,8 @@ public partial class Unit : MonoBehaviour
     const float HealBelow = 0.85f; // 살짝 다친 것은 두고 공격한다. 혼자 출전해도 이길 수 있게
 
     // 순서는 근접형, 원거리형, 빠른 적, 단단한 적, 보스
-    static readonly int[] EnemyHealth = { 150, 90, 70, 420, 2000 };
-    static readonly int[] EnemyAttack = { 10, 12, 7, 18, 26 };
+    static readonly int[] EnemyHealth = { 150, 90, 70, 420, 1300 };
+    static readonly int[] EnemyAttack = { 10, 12, 7, 18, 20 };
     static readonly float[] EnemyRange = { 1.5f, 5.5f, 1.4f, 1.8f, 2.2f };
     static readonly float[] EnemyInterval = { 1f, 1.6f, 0.6f, 1.8f, 1.8f };
     static readonly float[] EnemySpeed = { 2.5f, 2.2f, 5f, 1.3f, 1.5f };
@@ -64,6 +64,7 @@ public partial class Unit : MonoBehaviour
     void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        agent.avoidancePriority = alive.Count % 100; // 저마다 달라야 좁은 틈에서 서로 양보하다 멈추지 않는다
         Rally = transform.position;
     }
 
@@ -72,6 +73,14 @@ public partial class Unit : MonoBehaviour
     {
         Rally = place;
         agent.speed = UnityEngine.Random.Range(2.3f, 2.8f);
+    }
+
+    // 전장의 다른 자리로 한 번에 옮긴다
+    public void Shift(float x)
+    {
+        Rally += Vector3.right * x;
+        if (agent.enabled) agent.Warp(transform.position + Vector3.right * x);
+        else transform.position += Vector3.right * x; // 쓰러져 있을 때
     }
 
     public void Setup(FairyData fairy)
