@@ -1,13 +1,14 @@
+using UnityEngine;
 using UnityEngine.UI;
 
 // 웨이브 고르기. 앞 웨이브를 깨야 다음 웨이브가 열린다.
 public class WavesPage : MenuPage
 {
-    public Button back;
     public Slider journey; // 웨이브 20개 가운데 몇 개를 깼는지
     public Text count;
     public WaveButton[] waves;
     public Button endless;
+    public GameObject endlessNote; // 잠겨 있을 때 여는 법
 
     protected override void Connect()
     {
@@ -25,6 +26,7 @@ public class WavesPage : MenuPage
         for (int i = 0; i < waves.Length; i++) waves[i].Show(i + 1, Data.clearedBundles);
         journey.value = (float)Data.clearedBundles / Stages.WaveCount;
         count.text = $"{Data.clearedBundles} / {Stages.WaveCount}";
+        endlessNote.SetActive(Data.clearedBundles == 0);
         Ui.Enable(endless, Data.clearedBundles > 0);
     }
 

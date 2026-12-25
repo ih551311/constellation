@@ -3,7 +3,6 @@ using UnityEngine.UI;
 // 옵션 화면. 바꾸는 줄들은 OptionsRows에 있다.
 public class OptionsPage : MenuPage
 {
-    public Button back;
     public Button toTitle;
 
     protected override void Connect()

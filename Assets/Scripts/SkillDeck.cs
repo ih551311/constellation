@@ -19,12 +19,14 @@ public class SkillDeck : MonoBehaviour
         public Text skillName;
         public Text owner;
         [NonSerialized] public Skill skill;
+        [NonSerialized] public float dealt; // 카드를 받은 때
     }
 
     // 임시 값: 21번에서 맞춘다
     const float MaxCost = 10f;
     const float SecondsPerCost = 1.8f;
     const float StartCost = 3f;
+    const float DealSeconds = 0.3f; // 두 번 눌러 새로 온 카드까지 쓰지 않게 잠깐 막는다
 
     public Card[] cards;
     public Image[] costStars;
@@ -66,7 +68,9 @@ public class SkillDeck : MonoBehaviour
         var waiting = Unit.Alive(true).Select(u => u.Skill).Where(s => s != null).Distinct()
             .Where(s => cards.All(c => c.skill != s)).ToList();
         if (waiting.Count > 1) waiting.Remove(lastUsed); // 방금 쓴 카드가 곧바로 돌아오지 않게
-        if (waiting.Count > 0) card.skill = waiting[Random.Range(0, waiting.Count)];
+        if (waiting.Count == 0) return;
+        card.skill = waiting[Random.Range(0, waiting.Count)];
+        card.dealt = Time.time;
     }
 
     // 같은 스킬을 가진 요정이 여럿이면 공격력이 높은 요정이 쓴다
@@ -88,6 +92,7 @@ public class SkillDeck : MonoBehaviour
 
     void Use(Card card)
     {
+        if (card.skill == null || Time.time < card.dealt + DealSeconds) return;
         var owner = Owner(card.skill);
         if (owner == null || cost < card.skill.cost || !owner.CanCast()) return;
         cost -= card.skill.cost;

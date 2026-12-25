@@ -41,6 +41,7 @@ public class ConstellationEditor : MonoBehaviour
         shot = photoToEdit;
         openedFrame = Time.frameCount;
         gameObject.SetActive(true);
+        retake.gameObject.SetActive(!shot.revealed);
 
         preview = NewLine();
         preview.enabled = false;

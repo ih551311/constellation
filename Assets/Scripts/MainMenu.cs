@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -32,6 +33,12 @@ public class MainMenu : MonoBehaviour
         Achievements.Check(Data);
         foreach (var page in pages) page.Open(this);
         Show(current);
+    }
+
+    void Update()
+    {
+        var back = pages[(int)current].back;
+        if (back != null && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) back.onClick.Invoke();
     }
 
     public void Show(Page page)

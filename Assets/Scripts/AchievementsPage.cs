@@ -3,7 +3,6 @@ using UnityEngine.UI;
 // 업적: 왼쪽은 밤하늘에서 찾을 별자리, 오른쪽은 그 밖의 업적.
 public class AchievementsPage : MenuPage
 {
-    public Button back;
     public Text signCoins; // 별자리 하나를 찾았을 때의 보상
     public Text signGems;
     public AchievementSlot[] signs;  // 황도 12궁 순서

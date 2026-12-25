@@ -7,7 +7,6 @@ using UnityEngine.UI;
 // 출전할 요정 고르기. 지난 편성은 기억하지 않는다.
 public class SquadPage : MenuPage
 {
-    public Button back;
     public GameObject noFairies; // 요정이 없을 때 보이는 것
     public Button takePhoto;
     public GameObject content;   // 요정이 있을 때 보이는 것
@@ -23,6 +22,13 @@ public class SquadPage : MenuPage
 
     // 끝없는 모드에서는 요정을 잃지 않으므로 지킬 필요가 없다
     int GuardCost => Battle.endless ? 0 : guarded.Count * Economy.GuardGems;
+
+    // 화면을 열 때마다 새로 고른다
+    void OnEnable()
+    {
+        squad.Clear();
+        guarded.Clear();
+    }
 
     protected override void Connect()
     {
@@ -40,7 +46,7 @@ public class SquadPage : MenuPage
 
         bool any = Data.fairies.Count > 0;
         heading.text = Battle.endless ? "끝없는 모드" : $"웨이브 {Battle.wave}   {Stages.WaveNames[Battle.wave - 1]}";
-        warning.text = Battle.endless ? "지면 번 코인을 모두 잃어요" : "지면 지키지 않은 요정은 모두 사라져요";
+        warning.text = Battle.endless ? "지면 번 코인을 모두 잃어요" : "지키지 않은 요정은 쓰러진 채 후퇴하거나 지면 사라져요";
         noFairies.SetActive(!any);
         content.SetActive(any);
         if (!any) return;

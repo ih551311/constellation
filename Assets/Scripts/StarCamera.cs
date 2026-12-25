@@ -35,8 +35,11 @@ public class StarCamera : MonoBehaviour
         if (look.enabled && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             Shoot();
 
-        if (leave.gameObject.activeSelf && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Leave();
+        if (!birth.gameObject.activeSelf && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Leave();
     }
+
+    // 요정이 태어나는 동안에는 나가기를 숨긴다. 보관함이 꽉 찼을 때 나갈 수 있게 능력이 나온 뒤에는 다시 보인다
+    void LateUpdate() => leave.gameObject.SetActive(!birth.gameObject.activeSelf || birth.abilities.activeSelf && !birth.farewell.gameObject.activeSelf);
 
     // 찍은 사진과 이은 선은 저장되어 있어서, 언제 나가도 이어서 할 수 있다
     static void Leave() => MainMenu.Open(MainMenu.Page.Lobby);
@@ -87,9 +90,10 @@ public class StarCamera : MonoBehaviour
 
     void ShowFairy()
     {
+        shot.revealed = true;
+        shot.Save();
         editor.gameObject.SetActive(false);
         frame.gameObject.SetActive(false);
-        leave.gameObject.SetActive(false);
 
         sky.gameObject.SetActive(false); // 내 별자리만 돋보이게
 

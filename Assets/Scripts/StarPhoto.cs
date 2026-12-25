@@ -20,9 +20,12 @@ public class StarPhoto
     // 요정 능력을 뽑는 씨앗. 찍는 순간 정해진다
     public int seed;
 
+    // 등급을 본 사진은 다시 찍을 수 없다. 껐다 켜서 좋은 등급이 나올 때까지 되풀이하지 못하게
+    public bool revealed;
+
     static string FilePath => Path.Combine(Application.persistentDataPath, "photo.json");
 
-    public void Save() => File.WriteAllText(FilePath, JsonUtility.ToJson(this));
+    public void Save() => SaveData.Write(FilePath, JsonUtility.ToJson(this));
 
     // 저장된 사진이 없으면 null
     public static StarPhoto Load() =>

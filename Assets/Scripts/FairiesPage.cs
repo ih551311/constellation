@@ -4,7 +4,6 @@ using UnityEngine.UI;
 // 요정 목록: 왼쪽에서 고르고 오른쪽에서 강화하거나 떠나보낸다.
 public class FairiesPage : MenuPage
 {
-    public Button back;
     public Text count;
     public GameObject noFairies;
     public GameObject content;
@@ -22,6 +21,8 @@ public class FairiesPage : MenuPage
     public Text description;
     public UpgradeLine health;
     public UpgradeLine attack;
+    const float SureSeconds = 3f;
+
     public Button release;
     public GameObject releaseLabel;
     public GameObject releaseSureLabel; // 떠나보내기는 한 번 더 물어본다
@@ -29,7 +30,16 @@ public class FairiesPage : MenuPage
     public LineColorDot[] lineColors;
 
     FairyData chosen;
-    bool askRelease;
+    float releaseUntil; // 이때까지 한 번 더 누르면 떠나보낸다
+
+    void Update()
+    {
+        bool sure = Time.time < releaseUntil;
+        releaseLabel.SetActive(!sure);
+        releaseSureLabel.SetActive(sure);
+    }
+
+    void OnDisable() => releaseUntil = 0f;
 
     protected override void Connect()
     {
@@ -39,7 +49,7 @@ public class FairiesPage : MenuPage
             row.button.onClick.AddListener(() =>
             {
                 chosen = row.Fairy;
-                askRelease = false;
+                releaseUntil = 0f;
                 menu.Refresh();
             });
         health.buy.button.onClick.AddListener(() =>
@@ -94,8 +104,6 @@ public class FairiesPage : MenuPage
         description.text = skill.description;
         health.Show(chosen.Health, chosen.HealthGain, chosen.healthLevel, Data.coins);
         attack.Show(chosen.Attack, chosen.AttackGain, chosen.attackLevel, Data.coins);
-        releaseLabel.SetActive(!askRelease);
-        releaseSureLabel.SetActive(askRelease);
         reroll.Show(Economy.RerollGems, Data.gems >= Economy.RerollGems);
         for (int i = 0; i < lineColors.Length; i++)
             lineColors[i].Show(i, Data.lineColors.Contains(i), chosen.lineColor == i, Data.gems >= Economy.LineColorGems);
@@ -115,12 +123,12 @@ public class FairiesPage : MenuPage
 
     void Release()
     {
-        askRelease = !askRelease;
-        if (askRelease)
+        if (Time.time >= releaseUntil)
         {
-            menu.Refresh();
+            releaseUntil = Time.time + SureSeconds;
             return;
         }
+        releaseUntil = 0f;
         Data.fairies.Remove(chosen);
         menu.SaveAndRefresh();
     }

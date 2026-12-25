@@ -35,11 +35,20 @@ public partial class Unit
     IEnumerator Slam()
     {
         slamming = true;
-        Instantiate(ink).Show(transform.position, SlamRadius, MeteorInk, SlamWarning + 0.4f);
+        var warning = Instantiate(ink);
+        warning.Show(transform.position, SlamRadius, MeteorInk, SlamWarning + 0.4f);
 
         // 잔뜩 웅크렸다가 뛰어올라 내리찍는다
         for (float t = 0f; t < 1f; t += Time.deltaTime / (SlamWarning - 0.4f))
         {
+            if (Time.time < stunnedUntil) // 눈부신 빛을 맞으면 내리찍기를 그만둔다
+            {
+                Destroy(warning.gameObject);
+                body.localScale = Vector3.one;
+                nextSlam = Time.time + SlamEvery;
+                slamming = false;
+                yield break;
+            }
             float crouch = 0.28f * Mathf.Sin(t * Mathf.PI * 0.5f);
             body.localScale = new Vector3(1f + crouch, 1f - crouch, 1f + crouch);
             yield return null;

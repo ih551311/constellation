@@ -39,15 +39,20 @@ public class SaveData
     public void Save()
     {
         Achievements.Check(this);
-        // 쓰다가 꺼져도 원래 저장이 망가지지 않게, 다 쓴 뒤에 바꿔치기한다
-        string temp = FilePath + ".tmp";
-        File.WriteAllText(temp, JsonUtility.ToJson(this));
+        Write(FilePath, JsonUtility.ToJson(this));
+    }
+
+    // 쓰다가 꺼져도 원래 저장이 망가지지 않게, 다 쓴 뒤에 바꿔치기한다
+    public static void Write(string path, string text)
+    {
+        string temp = path + ".tmp";
+        File.WriteAllText(temp, text);
         for (int left = 10; ; left--)
         {
             try
             {
-                if (File.Exists(FilePath)) File.Replace(temp, FilePath, null);
-                else File.Move(temp, FilePath);
+                if (File.Exists(path)) File.Replace(temp, path, null);
+                else File.Move(temp, path);
                 return;
             }
             catch (Exception e) when (left > 0 && (e is IOException || e is UnauthorizedAccessException))

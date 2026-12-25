@@ -11,6 +11,7 @@ public partial class Unit
     const float FlurrySpeed = 0.55f, FlurrySeconds = 6f;
     const float MeteorRadius = 2.4f, MeteorPower = 0.8f;
     const int MeteorCount = 5;
+    const float MeteorLead = 1.2f; // 별이 떨어지는 동안 적이 걸어올 시간
     const float StrikePower = 5f;
     const float BigHealPower = 5f;
     const float CheerPower = 1.4f, CheerSeconds = 7f;
@@ -51,10 +52,15 @@ public partial class Unit
             case "StardustHeal": return MostWounded(1f) != null;
             case "Whirl": return Alive(false).Any(e => Distance(e) <= WhirlRadius);
             case "StarWave": return Alive(false).Any(e => Distance(e) <= WaveRadius);
+            case "PiercingLight": return Alive(false).Any(e => Distance(e) <= PierceLength - 1f);
             case "Embrace": return Alive(false).Any() && Alive(true).Any(u => u != this);
             default: return Alive(false).Any();
         }
     }
+
+    // 걷고 있는 유닛이 잠시 뒤에 있을 자리
+    Vector3 Ahead(float seconds) =>
+        Vector3.MoveTowards(transform.position, agent.steeringTarget, agent.velocity.magnitude * seconds);
 
     public void Cast()
     {
@@ -82,7 +88,7 @@ public partial class Unit
                 break;
             case "MeteorShower":
                 var ring = Instantiate(ink); // 쏜 요정이 쓰러져도 끝까지 떨어지게 원이 맡는다
-                ring.StartCoroutine(MeteorShower(ring, Nearest().transform.position));
+                ring.StartCoroutine(MeteorShower(ring, Nearest().Ahead(MeteorLead)));
                 break;
             case "StarStrike":
                 var shot = Instantiate(arrow, Center + transform.forward * 0.3f, transform.rotation);
@@ -134,7 +140,7 @@ public partial class Unit
                 StartCoroutine(RapidStars());
                 break;
             case "StarMark":
-                var prey = Alive(false).OrderByDescending(e => e.Health).First();
+                var prey = Nearest();
                 prey.markedUntil = Time.time + MarkSeconds;
                 Mark(prey, 0.8f * prey.transform.localScale.x, MeteorInk, MarkSeconds);
                 break;

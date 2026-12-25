@@ -44,7 +44,7 @@ public class Battle : MonoBehaviour
     public GameObject coinPanel;
     public Button retreat;
     public GameObject retreatLabel;
-    public GameObject retreatSureLabel;
+    public Text retreatSureLabel;
     public Button pause;
     public GameObject pausePanel;
     public Button resume;
@@ -208,8 +208,13 @@ public class Battle : MonoBehaviour
             return;
         }
         StopAllCoroutines();
-        Finish("후퇴했어요", team.Where(u => !u.enabled));
+        Finish("후퇴했어요", Left());
     }
+
+    // 지금 후퇴하면 사라지는 요정
+    IEnumerable<Unit> Left() => endless ? Enumerable.Empty<Unit>() : team.Where(u => !u.enabled && !IsGuarded(u));
+
+    bool IsGuarded(Unit unit) => guarded.Contains(save.fairies.IndexOf(fairyOf[unit]));
 
     void Pause(bool on)
     {
@@ -221,7 +226,7 @@ public class Battle : MonoBehaviour
     {
         Time.timeScale = 0f;
         if (endless) lostUnits = Enumerable.Empty<Unit>();
-        var lost = lostUnits.Select(u => fairyOf[u]).Where(f => !guarded.Contains(save.fairies.IndexOf(f))).ToList();
+        var lost = lostUnits.Where(u => !IsGuarded(u)).Select(u => fairyOf[u]).ToList();
         var kept = team.Select(u => fairyOf[u]).Except(lost);
         save.fairies.RemoveAll(lost.Contains);
         save.coins += earned;
@@ -289,7 +294,8 @@ public class Battle : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Pause(!pausePanel.activeSelf);
         bool sure = Time.time < retreatUntil;
         retreatLabel.SetActive(!sure);
-        retreatSureLabel.SetActive(sure);
+        retreatSureLabel.gameObject.SetActive(sure);
+        if (sure) retreatSureLabel.text = Left().Any() ? $"{Left().Count()}명 두고 후퇴하기" : "정말 후퇴하기";
         if (Mouse.current == null || pausePanel.activeSelf) return;
         Vector2 cursor = Mouse.current.position.ReadValue();
         float reach = HoverPixels * Screen.height / 1080f;

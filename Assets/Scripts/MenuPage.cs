@@ -1,8 +1,11 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 // Main 씬 캔버스에 놓인 화면 하나. 놓인 자리와 모양은 바꾸지 않고, 글자와 켜고 끄기만 바꾼다.
 public abstract class MenuPage : MonoBehaviour
 {
+    public Button back; // 제목 화면과 로비에는 없다
+
     protected MainMenu menu;
 
     protected SaveData Data => menu.Data;
