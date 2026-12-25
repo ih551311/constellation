@@ -1091,13 +1091,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1035567477}
     m_Modifications:
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0.43
+      objectReference: {fileID: 0}
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0.25
+      objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Text
       value: "\uC0C1\uC810"
       objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_FontData.m_FontSize
-      value: 20
+      value: 22
       objectReference: {fileID: 0}
     - target: {fileID: 4566863823841110070, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Sprite
@@ -1856,13 +1864,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1035567477}
     m_Modifications:
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0.43
+      objectReference: {fileID: 0}
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0.25
+      objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Text
       value: "\uBCC4 \uCC0D\uAE30"
       objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_FontData.m_FontSize
-      value: 20
+      value: 22
       objectReference: {fileID: 0}
     - target: {fileID: 4566863823841110070, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Sprite
@@ -4494,13 +4510,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1035567477}
     m_Modifications:
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0.43
+      objectReference: {fileID: 0}
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0.25
+      objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Text
       value: "\uC694\uC815 \uBAA9\uB85D"
       objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_FontData.m_FontSize
-      value: 20
+      value: 22
       objectReference: {fileID: 0}
     - target: {fileID: 4566863823841110070, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Sprite
@@ -4700,6 +4724,7 @@ GameObject:
   m_Component:
   - component: {fileID: 416570377}
   - component: {fileID: 416570378}
+  - component: {fileID: 416570379}
   m_Layer: 0
   m_Name: Light
   m_TagString: Untagged
@@ -4787,6 +4812,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &416570379
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 416570376}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1001 &447002781
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7049,6 +7103,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1035567477}
     m_Modifications:
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0.43
+      objectReference: {fileID: 0}
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0.25
+      objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Text
       value: "\uCD9C\uC804"
@@ -7059,7 +7121,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_FontData.m_FontSize
-      value: 26
+      value: 28
       objectReference: {fileID: 0}
     - target: {fileID: 7359684520403693119, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Pivot.x
@@ -10938,13 +11000,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1035567477}
     m_Modifications:
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0.43
+      objectReference: {fileID: 0}
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0.25
+      objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Text
       value: "\uC5C5\uC801"
       objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_FontData.m_FontSize
-      value: 20
+      value: 22
       objectReference: {fileID: 0}
     - target: {fileID: 4566863823841110070, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Sprite
@@ -16666,6 +16736,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1035567477}
     m_Modifications:
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0.43
+      objectReference: {fileID: 0}
+    - target: {fileID: 1563162720308404653, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0.25
+      objectReference: {fileID: 0}
     - target: {fileID: 3414698505627979931, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Interactable
       value: 1
@@ -16680,7 +16758,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4192032886148225426, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_FontData.m_FontSize
-      value: 20
+      value: 22
       objectReference: {fileID: 0}
     - target: {fileID: 4566863823841110070, guid: 3750cc11c090dd84188e5f43cbf593ca, type: 3}
       propertyPath: m_Sprite
