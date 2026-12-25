@@ -27,7 +27,7 @@ public class DamageNumber : MonoBehaviour
         {
             float up = 1f - (1f - t) * (1f - t);
             transform.position = place + transform.up * (rise * up);
-            transform.localScale = full * Mathf.Lerp(1.4f, 1f, t * 6f);
+            transform.localScale = full * Mathf.Lerp(1.9f, 1f, t * 5f);
             number.canvasRenderer.SetAlpha(Mathf.Min(1f, (1f - t) * 3f));
             yield return null;
         }

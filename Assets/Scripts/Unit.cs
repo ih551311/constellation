@@ -15,17 +15,19 @@ public partial class Unit : MonoBehaviour
     static readonly float[] RoleInterval = { 1.3f, 0.7f, 1.2f, 1.4f };
     const float TankBlock = 0.7f; // 탱커는 방패로 막아 피해를 이만큼만 받는다
     const float TankPush = 0.8f;
-    const float MeleePush = 0.15f;
+    const float MeleePush = 0.25f;
     const float HealPower = 2f; // 회복량 = 공격력의 몇 배
     const float ChargeRange = 7f; // 적이 이보다 멀면 엄폐물 뒤 자기 자리를 거쳐 간다. 닿으면 기다리지 않고 싸우러 간다
     const float HealBelow = 0.85f; // 살짝 다친 것은 두고 공격한다. 혼자 출전해도 이길 수 있게
 
     // 맞았을 때의 반응. 센 공격은 스킬과 보스의 내리찍기다 (임시 값)
-    const float HitStop = 0.05f, HeavyStop = 0.1f; // 때린 쪽과 맞은 쪽만 멈칫한다
-    const float HitSquash = 0.18f, HeavySquash = 0.34f;
+    const float HitStop = 0.07f, HeavyStop = 0.15f; // 때린 쪽과 맞은 쪽만 멈칫한다
+    const float HitSquash = 0.25f, HeavySquash = 0.42f;
+    const float HitTilt = 14f, HeavyTilt = 28f; // 뒤로 젖혀지는 각도
+    const float HitFling = 1.4f, HeavyFling = 2.6f; // 마지막 한 대를 맞은 적이 날아가는 거리
     const float FlashSeconds = 0.08f, FlashEvery = 0.4f; // 여럿이 때려도 계속 깜빡이지 않게 사이를 둔다
-    const float HitFlash = 0.45f, HeavyFlash = 0.85f; // 하얘지는 정도
-    const float HeavyShake = 0.12f, SlamShake = 0.3f;
+    const float HitFlash = 0.55f, HeavyFlash = 0.85f; // 하얘지는 정도
+    const float FallShake = 0.07f, HeavyShake = 0.2f, SlamShake = 0.42f;
 
     // 순서는 근접형, 원거리형, 빠른 적, 단단한 적, 보스
     static readonly int[] EnemyHealth = { 150, 90, 70, 420, 1300 };
@@ -208,15 +210,15 @@ public partial class Unit : MonoBehaviour
     // 몸을 뒤로 뺐다가 들이받고 제자리로 돌아온다
     IEnumerator Strike(Unit target)
     {
-        yield return Slide(0f, -0.15f, 0.12f);
-        yield return Slide(-0.15f, 0.5f, 0.07f);
+        yield return Slide(0f, -0.3f, 0.12f);
+        yield return Slide(-0.3f, 0.65f, 0.07f);
         if (target != null && target.enabled)
         {
             target.Push((target.transform.position - transform.position).normalized * (IsTank ? TankPush : MeleePush));
             target.TakeDamage(Power, this);
             yield return new WaitForSeconds(HitStop);
         }
-        yield return Slide(0.5f, 0f, 0.2f);
+        yield return Slide(0.65f, 0f, 0.2f);
     }
 
     // 몸을 뒤로 젖혔다가 화살이나 별가루를 날린다
@@ -274,7 +276,7 @@ public partial class Unit : MonoBehaviour
         if (!isFairy) Instantiate(damageNumber).Show(InFront, damage, heavy);
         if (Health <= 0)
         {
-            Fall();
+            Fall(from, heavy);
             return;
         }
         if (heavy || Time.time >= nextFlash) StartCoroutine(Flash(heavy));
@@ -341,17 +343,20 @@ public partial class Unit : MonoBehaviour
         {
             float squash = (heavy ? HeavySquash : HitSquash) * (1f - Mathf.Clamp01(t));
             body.localScale = new Vector3(1f + squash, 1f - squash, 1f + squash);
+            body.localRotation = Quaternion.Euler(-(heavy ? HeavyTilt : HitTilt) * (1f - Mathf.Clamp01(t)), 0f, 0f);
             yield return null;
         }
+        body.localRotation = Quaternion.identity;
         if (!slamming) body.localScale = Vector3.one;
     }
 
-    void Fall()
+    void Fall(Unit from, bool heavy)
     {
         if (!isFairy)
         {
             Battle.Earn(coins);
             Burst(fallPoof, Center);
+            CameraFollow.Shake(FallShake);
         }
         if (isBoss) Battle.bossFell = true;
         body.localPosition = Vector3.zero;
@@ -362,6 +367,22 @@ public partial class Unit : MonoBehaviour
         body.localScale = Vector3.one;
         StartCoroutine(Flash(true));
         StartCoroutine(Topple());
+        if (isFairy || isBoss) return;
+        var away = from != null ? transform.position - from.transform.position : -transform.forward;
+        away.y = 0f;
+        StartCoroutine(Fling(away.normalized * (heavy ? HeavyFling : HitFling)));
+    }
+
+    // 맞은 쪽 반대로 붕 떠서 날아간다
+    IEnumerator Fling(Vector3 offset)
+    {
+        var start = transform.position;
+        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.4f)
+        {
+            transform.position = start + offset * (1f - (1f - t) * (1f - t)) + Vector3.up * (0.9f * Mathf.Sin(t * Mathf.PI));
+            yield return null;
+        }
+        transform.position = start + offset;
     }
 
     IEnumerator Topple()
