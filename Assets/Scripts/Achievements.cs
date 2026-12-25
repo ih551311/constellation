@@ -20,8 +20,8 @@ public static class Achievements
     public static readonly Achievement[] Others =
     {
         New("Boss", "보스 물리치기", 150, 5, 1, s => s.bossKills),
-        New("Bundle1", "웨이브 1 깨기", 300, 10, 1, s => s.clearedBundles),
-        New("CleanClear", "아무도 쓰러지지 않고 웨이브 깨기", 500, 20, 1, s => s.cleanClears),
+        New("Bundle1", "1-10 깨기", 300, 10, 1, s => s.clearedBundles),
+        New("CleanClear", "아무도 쓰러지지 않고 보스까지 깨기", 500, 20, 1, s => s.cleanClears),
         New("TenFairies", "요정 10명 만들기", 200, 10, 10, s => s.madeByRole.Sum()),
         New("AllRoles", "네 역할 모두 만들기", 200, 5, 4, s => s.madeByRole.Count(n => n > 0)),
         New("AllSkills", "스킬 17종 모두 만나기", 1000, 30, Skills.All.Length, s => s.metSkills.Count),

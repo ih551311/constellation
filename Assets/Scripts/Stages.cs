@@ -40,6 +40,14 @@ public static class Stages
         new[] { "MFFR TMF TMFR", "TR MMFFR TTR", "MMFFR TMFR TMFFRR", "TMFF TMFRR TTMFR", "TMFR TMMFFR TMMFFFRR", "TR TMFR TMMFR", "TFFR MMMFFR TTMFR", "TMFR TMFFRR TTMFFFR", "TMMFR TMMFFRR TTMFFFRR", "TMFR TMMFR BB" }, // 20 두 보스
     };
 
+    // 다섯 웨이브마다 지구에서 더 먼 곳으로 간다
+    public static readonly string[] MapNames = { "구름 위", "달", "외계 행성", "은하 끝" };
+
+    public static int Map(int wave) => (wave - 1) * MapNames.Length / WaveCount;
+
+    // 화면에는 "웨이브 1 스테이지 3"을 "1-3"으로 보여 준다
+    public static string Label(int wave, int stage) => $"{wave}-{stage}";
+
     public static int WaveCount => waves.Length;
 
     // 스테이지 하나에 나오는 무리 수
@@ -50,8 +58,18 @@ public static class Stages
 
     public static bool HasBoss(int wave, int stage, int group) => Enemies(wave, stage, group).Contains(EnemyKind.Boss);
 
-    // 적의 체력과 공격력에 곱하는 수. 새 웨이브는 앞 웨이브의 중간쯤에서 시작한다. 웨이브 1은 처음 하는 사람을 위해 더 약하다 (임시 값)
-    public static float Power(int wave, int stage) => wave == 1 ? 0.6f + 0.08f * (stage - 1) : 0.6f + 0.36f * (wave - 1) + 0.1f * (stage - 1);
+    // 웨이브마다 보스 스테이지에서 적의 체력과 공격력에 곱하는 수. 하나하나 깨 보며 맞췄다 (docs/Level_Design.md)
+    static readonly float[] strengths =
+    {
+        1.32f, 2.6f, 3.1f, 3.85f, 3.6f,
+        4.3f, 4.5f, 5.5f, 6.9f, 6.35f,
+        6f, 7.4f, 6.2f, 6.85f, 6.2f,
+        6.4f, 6.3f, 6.7f, 6.8f, 6.25f,
+    };
+
+    // 스테이지 9까지 점점 세지고, 보스가 나오는 10은 조금 낮춘다. 웨이브 1은 처음 하는 사람을 위해 훨씬 약하게 시작한다
+    public static float Power(int wave, int stage) => strengths[wave - 1] *
+        (wave == 1 ? 0.4f + 0.06f * stage : stage == PerWave ? 1f : 0.9f + 0.04f * (stage - 1));
 
     // 끝없는 모드는 쉬지 않고 계속 세진다
     public static float EndlessPower(int stage) => 0.6f + 0.1f * (stage - 1);

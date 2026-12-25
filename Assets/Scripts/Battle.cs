@@ -37,6 +37,9 @@ public class Battle : MonoBehaviour
     public Text progress;
     public Slider journey; // 스테이지 10개 가운데 어디까지 왔는지
     public Transform flag; // 끝없는 모드의 최고 기록 자리
+    public BattleMap[] maps; // 구름 위, 달, 외계 행성, 은하 끝
+    public Renderer ground;
+    public Light sun;
     public Image dark;     // 처음 자리로 돌아갈 때 화면을 가린다
     public Text coinCount;
     public GameObject progressPanel; // 결과가 나오면 숨긴다
@@ -80,6 +83,7 @@ public class Battle : MonoBehaviour
         dark.canvasRenderer.SetAlpha(0f);
         best = save.bestStage;
         groups = Stages.Groups(endless ? 1 : wave);
+        ShowMap(endless ? 1 : wave);
         PlaceFlag(0);
         firstStage = endless ? 1 : save.ResumeStage(wave);
         clean = firstStage == 1; // 이어서 하면 처음부터 깬 것이 아니다
@@ -137,7 +141,7 @@ public class Battle : MonoBehaviour
             if (part == 1 && lap > 0)
             {
                 groups = Stages.Groups(now);
-                yield return GoBack(lap, front);
+                yield return GoBack(lap, front, now);
                 front = 0f;
             }
 
@@ -150,7 +154,7 @@ public class Battle : MonoBehaviour
             for (int group = 1; group <= groups; group++)
             {
                 cleared = (part - 1) * groups + group - 1;
-                progress.text = (endless ? "끝없는 모드" : $"웨이브 {wave}") + $"   스테이지 {stage}" + (Stages.HasBoss(now, part, group) ? "   보스" : "");
+                progress.text = (endless ? $"끝없는 모드 {stage}" : $"스테이지 {Stages.Label(wave, stage)}") + (Stages.HasBoss(now, part, group) ? "   보스" : "");
                 front += GroupGap;
                 SpreadOut(front);
                 Spawn(Stages.Enemies(now, part, group), endless ? Stages.EndlessPower(stage) : Stages.Power(wave, stage), front + EnemyDistance); // 걸어가는 동안 적도 다가온다
@@ -176,29 +180,38 @@ public class Battle : MonoBehaviour
         }
 
         stage = Stages.PerWave;
-        string opened = wave == Stages.WaveCount ? "모든 웨이브를 깼어요. 업데이트 준비 중이에요"
+        string opened = wave == Stages.WaveCount ? "모든 스테이지를 깼어요. 업데이트 준비 중이에요"
             : wave <= save.clearedBundles ? ""
-            : wave == 1 ? "다음 웨이브와 끝없는 모드가 열렸어요" : "다음 웨이브가 열렸어요";
+            : wave == 1 ? "다음 스테이지와 끝없는 모드가 열렸어요"
+            : Stages.Map(wave + 1) != Stages.Map(wave) ? $"{Stages.MapNames[Stages.Map(wave + 1)]} 맵이 열렸어요" : "다음 스테이지가 열렸어요";
         save.SetResumeStage(wave, 1);
         save.clearedBundles = Mathf.Max(save.clearedBundles, wave);
         if (clean) save.cleanClears++;
         retreat.interactable = false;
         yield return new WaitForSeconds(1.2f);
-        Finish($"웨이브 {wave} 완료", Enumerable.Empty<Unit>(), opened);
+        Finish($"{Stages.Label(wave, Stages.PerWave)} 완료", Enumerable.Empty<Unit>(), opened);
     }
 
     // 끝없는 모드: 화면이 어두운 사이에 팀을 전장의 처음 자리로 옮긴다
-    IEnumerator GoBack(int lap, float walked)
+    IEnumerator GoBack(int lap, float walked, int next)
     {
         dark.CrossFadeAlpha(1f, DarkSeconds, false);
         yield return new WaitForSeconds(DarkSeconds);
         foreach (var shot in FindObjectsByType<Projectile>(FindObjectsSortMode.None)) Destroy(shot.gameObject); // 두고 가면 팀을 쫓아온다
         foreach (var unit in team) unit.Shift(-walked);
         Camera.main.transform.position += Vector3.left * walked;
+        ShowMap(next);
         PlaceFlag(lap);
         cleared = 0;
         journey.value = 0f;
         dark.CrossFadeAlpha(0f, DarkSeconds, false);
+    }
+
+    void ShowMap(int shown)
+    {
+        var map = maps[Stages.Map(shown)];
+        foreach (var other in maps) if (other != map) other.Hide();
+        map.Show(ground, sun);
     }
 
     // 최고 기록 스테이지가 끝나는 자리에 세운다. 지나가면 새 기록이다
@@ -220,7 +233,7 @@ public class Battle : MonoBehaviour
         }
         StopAllCoroutines();
         if (!endless) save.SetResumeStage(wave, stage);
-        Finish("돌아왔어요", Left(), endless || stage == 1 ? "" : $"다음에는 스테이지 {stage}부터 이어 가요");
+        Finish("돌아왔어요", Left(), endless || stage == 1 ? "" : $"다음에는 {Stages.Label(wave, stage)}부터 이어 가요");
     }
 
     // 지금 돌아가면 사라지는 요정
@@ -243,7 +256,7 @@ public class Battle : MonoBehaviour
         save.fairies.RemoveAll(lost.Contains);
         save.coins += earned;
         if (bossFell) save.bossKills++;
-        if (note == "") note = $"스테이지 {stage}까지 갔어요";
+        if (note == "") note = $"{(endless ? $"스테이지 {stage}" : Stages.Label(wave, stage))}까지 갔어요";
         if (endless) note = stage > best ? $"새 기록, {note}" : $"{note} (최고 기록 {best})";
         save.Save();
 
