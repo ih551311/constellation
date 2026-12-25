@@ -77,6 +77,7 @@ public class Battle : MonoBehaviour
         result.SetActive(false); // 에디터에서 켜 둔 채 저장했어도
         Pause(false);
         dark.canvasRenderer.SetAlpha(0f);
+        journey.value = 0f;
         best = save.bestStage;
         PlaceFlag(0);
         foreach (var sameRole in Team().GroupBy(f => f.role))
