@@ -64,12 +64,15 @@ public static class Stages
         1.32f, 2.6f, 3.1f, 3.85f, 3.6f,
         4.3f, 4.5f, 5.5f, 6.9f, 6.35f,
         6f, 7.4f, 6.2f, 6.85f, 6.2f,
-        6.4f, 6.3f, 6.7f, 6.8f, 6.25f,
+        6.4f, 6.3f, 6.7f, 6.4f, 6.25f,
     };
 
-    // 스테이지 9까지 점점 세지고, 보스가 나오는 10은 조금 낮춘다. 웨이브 1은 처음 하는 사람을 위해 훨씬 약하게 시작한다
-    public static float Power(int wave, int stage) => strengths[wave - 1] *
-        (wave == 1 ? 0.4f + 0.06f * stage : stage == PerWave ? 1f : 0.9f + 0.04f * (stage - 1));
+    // 앞쪽은 적이 적어서 더 세게 한다. 적이 몰리는 5와 보스가 나오는 10은 낮춘다
+    static readonly float[] stageStrengths = { 1.35f, 1.35f, 1.3f, 1.25f, 1.1f, 1.3f, 1.3f, 1.2f, 1.2f, 1f };
+
+    // 웨이브 1은 처음 하는 사람을 위해 훨씬 약하게 시작한다
+    public static float Power(int wave, int stage) =>
+        strengths[wave - 1] * (wave == 1 ? 0.4f + 0.06f * stage : stageStrengths[stage - 1]);
 
     // 끝없는 모드는 쉬지 않고 계속 세진다
     public static float EndlessPower(int stage) => 0.6f + 0.1f * (stage - 1);
