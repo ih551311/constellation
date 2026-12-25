@@ -17,6 +17,7 @@ public class SaveData
     public int gems;
     public int films = 1;
     public int clearedBundles; // 깬 웨이브 수. 저장 파일에 들어가므로 이름을 바꾸지 않는다
+    public List<int> resumeStages = new List<int>(); // 웨이브마다 이어서 시작할 스테이지. ResumeStage로 읽는다
     public int bestStage; // 끝없는 모드에서 가장 멀리 간 스테이지
 
     // 업적
@@ -60,6 +61,14 @@ public class SaveData
                 Thread.Sleep(50); // 백신 같은 다른 프로그램이 파일을 잠깐 붙잡고 있을 때
             }
         }
+    }
+
+    public int ResumeStage(int wave) => wave <= resumeStages.Count ? resumeStages[wave - 1] : 1;
+
+    public void SetResumeStage(int wave, int stage)
+    {
+        while (resumeStages.Count < wave) resumeStages.Add(1);
+        resumeStages[wave - 1] = stage;
     }
 
     public string NextAutoName(Role role) => $"{Skills.RoleNames[(int)role]} {madeByRole[(int)role] + 1}호";

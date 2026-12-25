@@ -45,8 +45,9 @@ public class SquadPage : MenuPage
         guarded.RemoveAll(f => !squad.Contains(f));
 
         bool any = Data.fairies.Count > 0;
-        heading.text = Battle.endless ? "끝없는 모드" : $"웨이브 {Battle.wave}   {Stages.WaveNames[Battle.wave - 1]}";
-        warning.text = Battle.endless ? "지면 번 코인을 모두 잃어요" : "지키지 않은 요정은 쓰러진 채 후퇴하거나 지면 사라져요";
+        int from = Data.ResumeStage(Battle.wave);
+        heading.text = Battle.endless ? "끝없는 모드" : $"웨이브 {Battle.wave}   " + (from > 1 ? $"스테이지 {from}부터" : Stages.WaveNames[Battle.wave - 1]);
+        warning.text = Battle.endless ? "지면 번 코인을 모두 잃어요" : "지키지 않은 요정은 쓰러진 채 돌아가거나 지면 사라져요";
         noFairies.SetActive(!any);
         content.SetActive(any);
         if (!any) return;

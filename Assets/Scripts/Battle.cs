@@ -21,7 +21,7 @@ public class Battle : MonoBehaviour
     const float ReviveHealth = 0.3f; // 다시 일어날 때의 체력 비율 (임시 값)
     const float HoverPixels = 70f;  // 1080p 기준
 
-    const float RetreatSeconds = 3f; // 이 안에 한 번 더 눌러야 후퇴한다
+    const float RetreatSeconds = 3f; // 이 안에 한 번 더 눌러야 돌아간다
 
     const float LapLength = GroupGap * Stages.GroupsPerWave; // 전장의 길이. 끝없는 모드에서는 여기까지 오면 처음 자리로 돌아간다
     const float DarkSeconds = 0.4f;
@@ -60,12 +60,13 @@ public class Battle : MonoBehaviour
 
     static int earned; // 이번 출전에서 번 코인
 
-    bool clean = true; // 아직 아무도 쓰러지지 않았다
+    bool clean; // 아직 아무도 쓰러지지 않았다
     SaveData save;
+    int firstStage; // 지난번에 돌아온 스테이지부터 이어서 한다
     int stage;
     int best; // 출전하기 전의 최고 기록
     int cleared; // 이번 스테이지 묶음에서 물리친 무리 수
-    float retreatUntil; // 이때까지 한 번 더 누르면 후퇴한다
+    float retreatUntil; // 이때까지 한 번 더 누르면 돌아간다
     readonly List<Unit> team = new List<Unit>();
     readonly Dictionary<Unit, FairyData> fairyOf = new Dictionary<Unit, FairyData>();
 
@@ -77,16 +78,20 @@ public class Battle : MonoBehaviour
         result.SetActive(false); // 에디터에서 켜 둔 채 저장했어도
         Pause(false);
         dark.canvasRenderer.SetAlpha(0f);
-        journey.value = 0f;
         best = save.bestStage;
         PlaceFlag(0);
+        firstStage = endless ? 1 : save.ResumeStage(wave);
+        clean = firstStage == 1; // 이어서 하면 처음부터 깬 것이 아니다
+        cleared = (firstStage - 1) * Stages.GroupsPerStage;
+        journey.value = (float)cleared / Stages.GroupsPerWave;
+        Camera.main.transform.position += Vector3.right * (cleared * GroupGap);
         foreach (var sameRole in Team().GroupBy(f => f.role))
         {
             var fairies = sameRole.ToList();
             for (int i = 0; i < fairies.Count; i++)
             {
                 float side = (i - (fairies.Count - 1) / 2f) * 1.3f;
-                var place = new Vector3(RoleDepth[(int)sameRole.Key], 0f, side);
+                var place = new Vector3(cleared * GroupGap + RoleDepth[(int)sameRole.Key], 0f, side);
                 var unit = Instantiate(fairyPrefab, place, Quaternion.Euler(0f, 90f, 0f));
                 unit.Setup(fairies[i]);
                 fairyOf[unit] = fairies[i];
@@ -120,8 +125,8 @@ public class Battle : MonoBehaviour
 
     IEnumerator Advance()
     {
-        float front = 0f;
-        for (stage = 1; endless || stage <= Stages.PerWave; stage++)
+        float front = cleared * GroupGap;
+        for (stage = firstStage; endless || stage <= Stages.PerWave; stage++)
         {
             int part = (stage - 1) % Stages.PerWave + 1; // 웨이브 안에서 몇 번째 스테이지인지
             int lap = (stage - 1) / Stages.PerWave;
@@ -153,6 +158,7 @@ public class Battle : MonoBehaviour
                     retreat.interactable = false;
                     yield return new WaitForSeconds(1.2f); // 마지막 요정이 쓰러지는 것을 보여준다
                     earned = 0; // 지면 코인도 잃는다
+                    if (!endless) save.SetResumeStage(wave, 1);
                     Finish("모두 쓰러졌어요", team);
                     yield break;
                 }
@@ -170,6 +176,7 @@ public class Battle : MonoBehaviour
         string opened = wave == Stages.WaveCount ? "모든 웨이브를 깼어요. 업데이트 준비 중이에요"
             : wave <= save.clearedBundles ? ""
             : wave == 1 ? "다음 웨이브와 끝없는 모드가 열렸어요" : "다음 웨이브가 열렸어요";
+        save.SetResumeStage(wave, 1);
         save.clearedBundles = Mathf.Max(save.clearedBundles, wave);
         if (clean) save.cleanClears++;
         retreat.interactable = false;
@@ -209,10 +216,11 @@ public class Battle : MonoBehaviour
             return;
         }
         StopAllCoroutines();
-        Finish("후퇴했어요", Left());
+        if (!endless) save.SetResumeStage(wave, stage);
+        Finish("돌아왔어요", Left(), endless || stage == 1 ? "" : $"다음에는 스테이지 {stage}부터 이어 가요");
     }
 
-    // 지금 후퇴하면 사라지는 요정
+    // 지금 돌아가면 사라지는 요정
     IEnumerable<Unit> Left() => endless ? Enumerable.Empty<Unit>() : team.Where(u => !u.enabled && !IsGuarded(u));
 
     bool IsGuarded(Unit unit) => guarded.Contains(save.fairies.IndexOf(fairyOf[unit]));
@@ -296,7 +304,7 @@ public class Battle : MonoBehaviour
         bool sure = Time.time < retreatUntil;
         retreatLabel.SetActive(!sure);
         retreatSureLabel.gameObject.SetActive(sure);
-        if (sure) retreatSureLabel.text = Left().Any() ? $"{Left().Count()}명 두고 후퇴하기" : "정말 후퇴하기";
+        if (sure) retreatSureLabel.text = Left().Any() ? $"{Left().Count()}명 두고 돌아가기" : "정말 돌아가기";
         if (Mouse.current == null || pausePanel.activeSelf) return;
         Vector2 cursor = Mouse.current.position.ReadValue();
         float reach = HoverPixels * Screen.height / 1080f;
