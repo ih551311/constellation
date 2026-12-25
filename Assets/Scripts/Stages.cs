@@ -2,13 +2,12 @@ using System.Linq;
 
 public enum EnemyKind { Melee, Ranged, Fast, Tough, Boss }
 
-// 웨이브 20개의 적 구성. 웨이브 하나는 스테이지 10개, 스테이지 하나는 적 무리 3개다.
+// 웨이브 20개의 적 구성. 웨이브 하나는 스테이지 10개, 스테이지 하나는 적 무리 3개다. 처음 하는 웨이브 1만 2개다.
 // 글자 하나가 적 한 마리다. M 근접형, R 원거리형, F 빠른 적, T 단단한 적, B 보스
 public static class Stages
 {
     public const int PerWave = 10;
-    public const int GroupsPerStage = 3;
-    public const int GroupsPerWave = PerWave * GroupsPerStage;
+    public const int MostGroups = PerWave * 3; // 전장은 무리가 가장 많은 웨이브에 맞춘 길이다
 
     public static readonly string[] WaveNames =
     {
@@ -19,7 +18,7 @@ public static class Stages
     // 스테이지 5와 9가 고비, 6은 쉬어 가는 곳, 10은 보스다. 짜는 규칙은 docs/Level_Design.md에 있다
     static readonly string[][] waves =
     {
-        new[] { "M M MM", "M MM MF", "MM MF MMF", "MR MM MRF", "MMF MRR MMRF", "T MMR TFF", "TM MRRF TMF", "TMR MMFF TMRF", "TMRF MMRRF TTF", "TMMR TMRFF BRR" }, // 1 첫 어둠
+        new[] { "M MM", "M MF", "MM MR", "MF MMR", "MR MMF", "M T", "MF TM", "MR TMF", "MMR TMRF", "TM BR" }, // 1 첫 어둠
         new[] { "MF FFF MFF", "MF MFF MFF", "MF MFF MFFF", "MFF MFFF MMFF", "MFF MFFF MMFFF", "MF MFF MFFF", "MFF MFFF MMFF", "MFFF MFFFF MMFFF", "MMFF MFFFF MMFFFFF", "MMF MFFF BRR" }, // 2 빠른 무리
         new[] { "R MR MR", "MR MR MRR", "MR MR MMR", "MR MRR MRR", "MMR MRR MMRR", "MR MR MRR", "MR MRR MMRR", "MMR MRR MMRR", "MRR MMRR MMRRR", "MR MRR BRR" }, // 3 숨은 사수
         new[] { "M T MM", "MM T TM", "T T TM", "MM TM TMM", "T TM TMM", "T MMM TM", "T TM TMM", "TM TM TT", "MMM TT TMMM", "T TM BRR" }, // 4 단단한 벽
@@ -43,13 +42,16 @@ public static class Stages
 
     public static int WaveCount => waves.Length;
 
+    // 스테이지 하나에 나오는 무리 수
+    public static int Groups(int wave) => waves[wave - 1][0].Split(' ').Length;
+
     public static EnemyKind[] Enemies(int wave, int stage, int group) =>
         waves[wave - 1][stage - 1].Split(' ')[group - 1].Select(letter => (EnemyKind)"MRFTB".IndexOf(letter)).ToArray();
 
     public static bool HasBoss(int wave, int stage, int group) => Enemies(wave, stage, group).Contains(EnemyKind.Boss);
 
-    // 적의 체력과 공격력에 곱하는 수. 새 웨이브는 앞 웨이브의 중간쯤에서 시작한다 (임시 값)
-    public static float Power(int wave, int stage) => 0.6f + 0.36f * (wave - 1) + 0.1f * (stage - 1);
+    // 적의 체력과 공격력에 곱하는 수. 새 웨이브는 앞 웨이브의 중간쯤에서 시작한다. 웨이브 1은 처음 하는 사람을 위해 더 약하다 (임시 값)
+    public static float Power(int wave, int stage) => wave == 1 ? 0.5f + 0.05f * (stage - 1) : 0.6f + 0.36f * (wave - 1) + 0.1f * (stage - 1);
 
     // 끝없는 모드는 쉬지 않고 계속 세진다
     public static float EndlessPower(int stage) => 0.6f + 0.1f * (stage - 1);

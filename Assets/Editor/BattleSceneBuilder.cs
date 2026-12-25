@@ -161,7 +161,7 @@ public static class BattleSceneBuilder
         var stone = Paint("Stone", new Color(0.62f, 0.55f, 0.5f));
         var random = new System.Random(5);
         float Between(float a, float b) => a + (b - a) * (float)random.NextDouble();
-        for (int group = 1; group <= Stages.GroupsPerWave; group++)
+        for (int group = 1; group <= Stages.MostGroups; group++)
         {
             float front = group * Battle.GroupGap;
             foreach (var place in new[] { new Vector2(1f, -1.5f), new Vector2(1f, 1.5f), new Vector2(-1.6f, -3f), new Vector2(-1.6f, 0f), new Vector2(-1.6f, 3f) })

@@ -23,7 +23,6 @@ public class Battle : MonoBehaviour
 
     const float RetreatSeconds = 3f; // 이 안에 한 번 더 눌러야 돌아간다
 
-    const float LapLength = GroupGap * Stages.GroupsPerWave; // 전장의 길이. 끝없는 모드에서는 여기까지 오면 처음 자리로 돌아간다
     const float DarkSeconds = 0.4f;
 
     public static int wave = 1; // 웨이브 고르기에서 고른 웨이브
@@ -62,6 +61,7 @@ public class Battle : MonoBehaviour
 
     bool clean; // 아직 아무도 쓰러지지 않았다
     SaveData save;
+    int groups; // 스테이지 하나에 나오는 무리 수
     int firstStage; // 지난번에 돌아온 스테이지부터 이어서 한다
     int stage;
     int best; // 출전하기 전의 최고 기록
@@ -79,11 +79,12 @@ public class Battle : MonoBehaviour
         Pause(false);
         dark.canvasRenderer.SetAlpha(0f);
         best = save.bestStage;
+        groups = Stages.Groups(endless ? 1 : wave);
         PlaceFlag(0);
         firstStage = endless ? 1 : save.ResumeStage(wave);
         clean = firstStage == 1; // 이어서 하면 처음부터 깬 것이 아니다
-        cleared = (firstStage - 1) * Stages.GroupsPerStage;
-        journey.value = (float)cleared / Stages.GroupsPerWave;
+        cleared = (firstStage - 1) * groups;
+        journey.value = Progress;
         Camera.main.transform.position += Vector3.right * (cleared * GroupGap);
         foreach (var sameRole in Team().GroupBy(f => f.role))
         {
@@ -105,6 +106,8 @@ public class Battle : MonoBehaviour
         lobby.onClick.AddListener(() => MainMenu.Open(MainMenu.Page.Lobby));
         StartCoroutine(Advance());
     }
+
+    float Progress => (float)cleared / (groups * Stages.PerWave);
 
     IEnumerable<FairyData> Team() => squad != null ? squad.Select(i => save.fairies[i]) : TestTeam();
 
@@ -133,7 +136,8 @@ public class Battle : MonoBehaviour
             int now = endless ? lap % Stages.WaveCount + 1 : wave;
             if (part == 1 && lap > 0)
             {
-                yield return GoBack(lap);
+                groups = Stages.Groups(now);
+                yield return GoBack(lap, front);
                 front = 0f;
             }
 
@@ -143,9 +147,9 @@ public class Battle : MonoBehaviour
                 save.Save();
             }
 
-            for (int group = 1; group <= Stages.GroupsPerStage; group++)
+            for (int group = 1; group <= groups; group++)
             {
-                cleared = (part - 1) * Stages.GroupsPerStage + group - 1;
+                cleared = (part - 1) * groups + group - 1;
                 progress.text = (endless ? "끝없는 모드" : $"웨이브 {wave}") + $"   스테이지 {stage}" + (Stages.HasBoss(now, part, group) ? "   보스" : "");
                 front += GroupGap;
                 SpreadOut(front);
@@ -157,7 +161,6 @@ public class Battle : MonoBehaviour
                 {
                     retreat.interactable = false;
                     yield return new WaitForSeconds(1.2f); // 마지막 요정이 쓰러지는 것을 보여준다
-                    earned = 0; // 지면 코인도 잃는다
                     if (!endless) save.SetResumeStage(wave, 1);
                     Finish("모두 쓰러졌어요", team);
                     yield break;
@@ -185,13 +188,13 @@ public class Battle : MonoBehaviour
     }
 
     // 끝없는 모드: 화면이 어두운 사이에 팀을 전장의 처음 자리로 옮긴다
-    IEnumerator GoBack(int lap)
+    IEnumerator GoBack(int lap, float walked)
     {
         dark.CrossFadeAlpha(1f, DarkSeconds, false);
         yield return new WaitForSeconds(DarkSeconds);
         foreach (var shot in FindObjectsByType<Projectile>(FindObjectsSortMode.None)) Destroy(shot.gameObject); // 두고 가면 팀을 쫓아온다
-        foreach (var unit in team) unit.Shift(-LapLength);
-        Camera.main.transform.position += Vector3.left * LapLength;
+        foreach (var unit in team) unit.Shift(-walked);
+        Camera.main.transform.position += Vector3.left * walked;
         PlaceFlag(lap);
         cleared = 0;
         journey.value = 0f;
@@ -203,7 +206,7 @@ public class Battle : MonoBehaviour
     {
         flag.gameObject.SetActive(endless && best > 0 && best / Stages.PerWave == lap);
         var place = flag.position;
-        place.x = (best % Stages.PerWave * Stages.GroupsPerStage + 0.5f) * GroupGap;
+        place.x = (best % Stages.PerWave * groups + 0.5f) * GroupGap;
         flag.position = place;
     }
 
@@ -299,7 +302,7 @@ public class Battle : MonoBehaviour
     {
         coinCount.text = earned.ToString("N0");
         if (result.activeSelf) return;
-        journey.value = Mathf.MoveTowards(journey.value, (float)cleared / Stages.GroupsPerWave, Time.deltaTime * 0.05f);
+        journey.value = Mathf.MoveTowards(journey.value, Progress, Time.deltaTime * 0.05f);
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Pause(!pausePanel.activeSelf);
         bool sure = Time.time < retreatUntil;
         retreatLabel.SetActive(!sure);
