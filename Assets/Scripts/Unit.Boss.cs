@@ -63,7 +63,10 @@ public partial class Unit
 
         Instantiate(ink).Show(transform.position, SlamRadius * 0.7f, MeteorInk, 0.5f);
         int damage = Mathf.RoundToInt(Power * SlamPower);
-        foreach (var fairy in Alive(true).Where(f => Vector3.Distance(f.transform.position, transform.position) <= SlamRadius).ToList()) fairy.TakeDamage(damage);
+        foreach (var fairy in Alive(true).Where(f => Vector3.Distance(f.transform.position, transform.position) <= SlamRadius).ToList()) fairy.TakeDamage(damage, heavy: true);
+        CameraFollow.Shake(SlamShake);
+        Burst(slamDust, transform.position + Vector3.up * 0.2f);
+        yield return new WaitForSeconds(HeavyStop);
         nextSlam = Time.time + SlamEvery * (raging ? RageSpeed : 1f);
         slamming = false;
     }
@@ -72,7 +75,7 @@ public partial class Unit
     {
         if (!isBoss || raging || Health > maxHealth * RageBelow) return;
         raging = true;
-        Skills.PaintBody(body, RageColor);
+        Paint(RageColor);
         Instantiate(ink).Show(transform.position, 2f, MeteorInk, 0.8f, this);
     }
 }

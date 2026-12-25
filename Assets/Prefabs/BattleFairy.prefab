@@ -289,6 +289,12 @@ MonoBehaviour:
   healthFill: {fileID: 2668299413907311287}
   arrow: {fileID: 2445896451060210856, guid: 3d7f8a50fe8eb66438033b4f19d6e31a, type: 3}
   stardust: {fileID: 2267532623759500849, guid: 566c6cfa56c836e4bad59989a112dccd, type: 3}
+  damageNumber: {fileID: 314855656649739840, guid: e0f111451d2c5c540970f9224cb02b94, type: 3}
+  meleeHit: {fileID: 2002334130980285729, guid: 8304b4ba1be5b754daff62b703a4b9fe, type: 3}
+  arrowHit: {fileID: 2624945244960960262, guid: c079c75c2ae3093429e9014b14b97d5e, type: 3}
+  heavyHit: {fileID: 794164171477179410, guid: 472b8f9764afc2d47ac53ee29d2ec63f, type: 3}
+  fallPoof: {fileID: 8185389800828366862, guid: 6fc32668aadcf984b92efc705f2907af, type: 3}
+  slamDust: {fileID: 5085760780093921637, guid: 1be552291d7ca974194449dbeb9c6e67, type: 3}
 --- !u!1 &4497447682888148021
 GameObject:
   m_ObjectHideFlags: 0

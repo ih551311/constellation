@@ -502,6 +502,12 @@ MonoBehaviour:
   healthFill: {fileID: 8522368471747242292}
   arrow: {fileID: 8753509064112006611, guid: c807a68d666b3d74eba5794f95ea4cee, type: 3}
   stardust: {fileID: 0}
+  damageNumber: {fileID: 314855656649739840, guid: e0f111451d2c5c540970f9224cb02b94, type: 3}
+  meleeHit: {fileID: 2002334130980285729, guid: 8304b4ba1be5b754daff62b703a4b9fe, type: 3}
+  arrowHit: {fileID: 2624945244960960262, guid: c079c75c2ae3093429e9014b14b97d5e, type: 3}
+  heavyHit: {fileID: 794164171477179410, guid: 472b8f9764afc2d47ac53ee29d2ec63f, type: 3}
+  fallPoof: {fileID: 8185389800828366862, guid: 6fc32668aadcf984b92efc705f2907af, type: 3}
+  slamDust: {fileID: 5085760780093921637, guid: 1be552291d7ca974194449dbeb9c6e67, type: 3}
 --- !u!1 &3111924814540344130
 GameObject:
   m_ObjectHideFlags: 0

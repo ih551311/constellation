@@ -15,9 +15,17 @@ public partial class Unit : MonoBehaviour
     static readonly float[] RoleInterval = { 1.3f, 0.7f, 1.2f, 1.4f };
     const float TankBlock = 0.7f; // 탱커는 방패로 막아 피해를 이만큼만 받는다
     const float TankPush = 0.8f;
+    const float MeleePush = 0.15f;
     const float HealPower = 2f; // 회복량 = 공격력의 몇 배
     const float ChargeRange = 7f; // 적이 이보다 멀면 엄폐물 뒤 자기 자리를 거쳐 간다. 닿으면 기다리지 않고 싸우러 간다
     const float HealBelow = 0.85f; // 살짝 다친 것은 두고 공격한다. 혼자 출전해도 이길 수 있게
+
+    // 맞았을 때의 반응. 센 공격은 스킬과 보스의 내리찍기다 (임시 값)
+    const float HitStop = 0.05f, HeavyStop = 0.1f; // 때린 쪽과 맞은 쪽만 멈칫한다
+    const float HitSquash = 0.18f, HeavySquash = 0.34f;
+    const float FlashSeconds = 0.08f, FlashEvery = 0.4f; // 여럿이 때려도 계속 깜빡이지 않게 사이를 둔다
+    const float HitFlash = 0.45f, HeavyFlash = 0.85f; // 하얘지는 정도
+    const float HeavyShake = 0.12f, SlamShake = 0.3f;
 
     // 순서는 근접형, 원거리형, 빠른 적, 단단한 적, 보스
     static readonly int[] EnemyHealth = { 150, 90, 70, 420, 1300 };
@@ -37,12 +45,22 @@ public partial class Unit : MonoBehaviour
     public Transform healthFill;
     public Projectile arrow;
     public Projectile stardust;
+    public DamageNumber damageNumber;
+
+    [Header("이펙트")]
+    public GameObject meleeHit;
+    public GameObject arrowHit;
+    public GameObject heavyHit;
+    public GameObject fallPoof;
+    public GameObject slamDust;
 
     public Role Role { get; private set; }
     public int Health { get; private set; }
     public Vector3 Rally { get; private set; } // 싸울 상대가 없을 때 가서 서는 자리
     public ConstellationView Constellation { get; private set; }
     public Vector3 Center => transform.position + Vector3.up * (0.5f * transform.localScale.y);
+
+    Vector3 InFront => Center - Camera.main.transform.forward * transform.localScale.y; // 몸에 파묻히지 않게 카메라 쪽으로 꺼낸 자리
 
     int maxHealth;
     int attack;
@@ -52,6 +70,9 @@ public partial class Unit : MonoBehaviour
     int coins; // 쓰러뜨리면 주는 코인
     NavMeshAgent agent;
     float nextAttack;
+    float nextFlash;
+    Color bodyColor;
+    Coroutine flinch;
 
     public static float Speed(EnemyKind kind) => EnemySpeed[(int)kind];
 
@@ -95,7 +116,7 @@ public partial class Unit : MonoBehaviour
         shoots = Role == Role.Ranged || Role == Role.Healer;
         agent.acceleration = 9f; // 모퉁이를 둥글게 돈다
 
-        Skills.PaintBody(body, Skills.RoleColors[(int)Role]);
+        Paint(Skills.RoleColors[(int)Role]);
 
         Constellation = GetComponentInChildren<ConstellationView>();
         Constellation.transform.localPosition = Vector3.up * 2.1f; // 체력 막대를 가리지 않고 화면 위로 잘리지 않게
@@ -115,8 +136,14 @@ public partial class Unit : MonoBehaviour
         coins = Economy.Kill(kind, power);
         agent.speed = EnemySpeed[i];
         transform.localScale = Vector3.one * EnemySize[i];
-        Skills.PaintBody(body, EnemyColor[i]);
+        Paint(EnemyColor[i]);
         if (kind == EnemyKind.Boss) StartBoss();
+    }
+
+    void Paint(Color color)
+    {
+        bodyColor = color;
+        Skills.PaintBody(body, color);
     }
 
     void Update()
@@ -185,8 +212,9 @@ public partial class Unit : MonoBehaviour
         yield return Slide(-0.15f, 0.5f, 0.07f);
         if (target != null && target.enabled)
         {
-            if (IsTank) target.Push((target.transform.position - transform.position).normalized * TankPush);
+            target.Push((target.transform.position - transform.position).normalized * (IsTank ? TankPush : MeleePush));
             target.TakeDamage(Power, this);
+            yield return new WaitForSeconds(HitStop);
         }
         yield return Slide(0.5f, 0f, 0.2f);
     }
@@ -227,12 +255,12 @@ public partial class Unit : MonoBehaviour
         }
     }
 
-    void TakeDamage(int damage, Unit from = null)
+    void TakeDamage(int damage, Unit from = null, bool heavy = false)
     {
         if (isFairy && from != null && Cover.Between(transform.position, from.transform.position)) damage = Mathf.CeilToInt(damage * Cover.DamageTaken);
         if (Time.time < guardedUntil && guardian.enabled)
         {
-            guardian.TakeDamage(damage, from);
+            guardian.TakeDamage(damage, from, heavy);
             return;
         }
         if (Time.time < markedUntil) damage = Mathf.CeilToInt(damage * MarkTaken);
@@ -240,12 +268,18 @@ public partial class Unit : MonoBehaviour
         if (IsTank) damage = Mathf.CeilToInt(damage * TankBlock);
         if (Time.time < shieldUntil) damage = Mathf.CeilToInt(damage * ShieldTaken);
         SetHealth(Health - damage);
+        if (heavy) CameraFollow.Shake(HeavyShake);
+        bool byArrow = from == null || from.isFairy && from.shoots;
+        Burst(heavy ? heavyHit : byArrow ? arrowHit : meleeHit, InFront);
+        if (!isFairy) Instantiate(damageNumber).Show(InFront, damage, heavy);
         if (Health <= 0)
         {
             Fall();
             return;
         }
-        if (!slamming) StartCoroutine(Flinch());
+        if (heavy || Time.time >= nextFlash) StartCoroutine(Flash(heavy));
+        if (flinch != null) StopCoroutine(flinch);
+        flinch = StartCoroutine(Flinch(heavy));
         RageIfHurt();
     }
 
@@ -257,6 +291,7 @@ public partial class Unit : MonoBehaviour
     public void Revive(Vector3 place, float ratio)
     {
         StopAllCoroutines();
+        Skills.PaintBody(body, bodyColor);
         transform.SetPositionAndRotation(place, Quaternion.Euler(0f, 90f, 0f));
         SetForward(0f);
         body.localRotation = Quaternion.identity;
@@ -283,20 +318,41 @@ public partial class Unit : MonoBehaviour
         healthFill.localScale = new Vector3((float)Health / maxHealth, 1f, 1f);
     }
 
-    IEnumerator Flinch()
+    // 큰 몸에는 크게 터지되, 보스만큼 커지면 화면을 가리므로 끝을 둔다. 에셋 스토어의 이펙트는 깃허브에 없어서, 다른 컴퓨터에서는 비어 있을 수 있다
+    void Burst(GameObject effect, Vector3 place)
     {
-        for (float t = 0f; t < 1f; t += Time.deltaTime / 0.18f)
+        if (effect == null) return;
+        Instantiate(effect, place, effect.transform.rotation).transform.localScale *= Mathf.Min(1.5f, transform.localScale.y);
+    }
+
+    IEnumerator Flash(bool heavy)
+    {
+        nextFlash = Time.time + FlashEvery;
+        Skills.PaintBody(body, Color.Lerp(bodyColor, Color.white, heavy ? HeavyFlash : HitFlash));
+        yield return new WaitForSeconds(FlashSeconds);
+        Skills.PaintBody(body, bodyColor);
+    }
+
+    // 맞는 순간 확 찌그러진 채로 멈칫했다가 펴진다
+    IEnumerator Flinch(bool heavy)
+    {
+        float hold = heavy ? HeavyStop : HitStop;
+        for (float t = -hold / 0.15f; t < 1f && !slamming; t += Time.deltaTime / 0.15f) // 내리찍는 몸짓은 건드리지 않는다
         {
-            float squash = Mathf.Sin(t * Mathf.PI) * 0.18f;
+            float squash = (heavy ? HeavySquash : HitSquash) * (1f - Mathf.Clamp01(t));
             body.localScale = new Vector3(1f + squash, 1f - squash, 1f + squash);
             yield return null;
         }
-        body.localScale = Vector3.one;
+        if (!slamming) body.localScale = Vector3.one;
     }
 
     void Fall()
     {
-        if (!isFairy) Battle.Earn(coins);
+        if (!isFairy)
+        {
+            Battle.Earn(coins);
+            Burst(fallPoof, Center);
+        }
         if (isBoss) Battle.bossFell = true;
         body.localPosition = Vector3.zero;
         StopAllCoroutines();
@@ -304,6 +360,7 @@ public partial class Unit : MonoBehaviour
         agent.enabled = false;
         healthBar.gameObject.SetActive(false);
         body.localScale = Vector3.one;
+        StartCoroutine(Flash(true));
         StartCoroutine(Topple());
     }
 

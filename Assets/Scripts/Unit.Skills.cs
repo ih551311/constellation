@@ -94,7 +94,7 @@ public partial class Unit
                 var shot = Instantiate(arrow, Center + transform.forward * 0.3f, transform.rotation);
                 shot.transform.localScale = Vector3.one * 2.6f;
                 int damage = Mathf.RoundToInt(Power * StrikePower);
-                shot.Launch(Nearest(), u => u.TakeDamage(damage));
+                shot.Launch(Nearest(), u => u.TakeDamage(damage, heavy: true));
                 break;
             case "StardustHeal":
                 foreach (var ally in Alive(true).ToList())
@@ -115,7 +115,7 @@ public partial class Unit
                 foreach (var enemy in Alive(false).Where(e => Distance(e) <= WaveRadius).ToList())
                 {
                     enemy.Push((enemy.transform.position - transform.position).normalized * WavePush);
-                    enemy.TakeDamage(Mathf.RoundToInt(Power * WavePower));
+                    enemy.TakeDamage(Mathf.RoundToInt(Power * WavePower), heavy: true);
                 }
                 break;
             case "SturdyStar":
@@ -152,7 +152,7 @@ public partial class Unit
                 {
                     Vector3 spot = u.transform.position;
                     Instantiate(ink).Show(spot, BurstRadius, MeteorInk, 0.7f);
-                    foreach (var enemy in Alive(false).Where(e => Vector3.Distance(e.transform.position, spot) <= BurstRadius).ToList()) enemy.TakeDamage(blast);
+                    foreach (var enemy in Alive(false).Where(e => Vector3.Distance(e.transform.position, spot) <= BurstRadius).ToList()) enemy.TakeDamage(blast, heavy: true);
                 });
                 break;
             case "DazzlingLight":
@@ -187,7 +187,7 @@ public partial class Unit
     {
         Instantiate(ink).Show(transform.position, WhirlRadius, color, 0.7f);
         foreach (var enemy in Alive(false).Where(e => Distance(e) <= WhirlRadius).ToList())
-            enemy.TakeDamage(Mathf.RoundToInt(Power * WhirlPower));
+            enemy.TakeDamage(Mathf.RoundToInt(Power * WhirlPower), heavy: true);
         for (float t = 0f; t < 1f; t += Time.deltaTime / 0.4f)
         {
             body.localRotation = Quaternion.Euler(0f, 360f * (1f - (1f - t) * (1f - t)), 0f);
@@ -211,7 +211,7 @@ public partial class Unit
                 float along = Vector3.Dot(to, way);
                 if (along < 0f || along > gone || Vector3.Cross(way, new Vector3(to.x, 0f, to.z)).magnitude > PierceHalfWidth * enemy.transform.localScale.x) continue;
                 waiting.Remove(enemy);
-                enemy.TakeDamage(damage);
+                enemy.TakeDamage(damage, heavy: true);
             }
             yield return null;
         }
@@ -257,6 +257,6 @@ public partial class Unit
         Destroy(star.gameObject);
         Instantiate(ink).Show(ground, 0.6f, MeteorInk, 0.45f);
         foreach (var enemy in Alive(false).Where(e => Vector3.Distance(e.transform.position, center) <= MeteorRadius).ToList())
-            enemy.TakeDamage(damage);
+            enemy.TakeDamage(damage, heavy: true);
     }
 }
