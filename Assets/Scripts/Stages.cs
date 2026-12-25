@@ -18,7 +18,7 @@ public static class Stages
     // 스테이지 5와 9가 고비, 6은 쉬어 가는 곳, 10은 보스다. 짜는 규칙은 docs/Level_Design.md에 있다
     static readonly string[][] waves =
     {
-        new[] { "M MM", "M MF", "MM MR", "MF MMR", "MR MMF", "M T", "MF TM", "MR TMF", "MMR TMRF", "TM BR" }, // 1 첫 어둠
+        new[] { "M MM", "MM MF", "MM MMR", "MF MMRF", "MMR MMFF", "T MMR", "MFF TMR", "MRR TMFF", "MMRR TMRFF", "TMR BRR" }, // 1 첫 어둠
         new[] { "MF FFF MFF", "MF MFF MFF", "MF MFF MFFF", "MFF MFFF MMFF", "MFF MFFF MMFFF", "MF MFF MFFF", "MFF MFFF MMFF", "MFFF MFFFF MMFFF", "MMFF MFFFF MMFFFFF", "MMF MFFF BRR" }, // 2 빠른 무리
         new[] { "R MR MR", "MR MR MRR", "MR MR MMR", "MR MRR MRR", "MMR MRR MMRR", "MR MR MRR", "MR MRR MMRR", "MMR MRR MMRR", "MRR MMRR MMRRR", "MR MRR BRR" }, // 3 숨은 사수
         new[] { "M T MM", "MM T TM", "T T TM", "MM TM TMM", "T TM TMM", "T MMM TM", "T TM TMM", "TM TM TT", "MMM TT TMMM", "T TM BRR" }, // 4 단단한 벽
@@ -51,7 +51,7 @@ public static class Stages
     public static bool HasBoss(int wave, int stage, int group) => Enemies(wave, stage, group).Contains(EnemyKind.Boss);
 
     // 적의 체력과 공격력에 곱하는 수. 새 웨이브는 앞 웨이브의 중간쯤에서 시작한다. 웨이브 1은 처음 하는 사람을 위해 더 약하다 (임시 값)
-    public static float Power(int wave, int stage) => wave == 1 ? 0.5f + 0.05f * (stage - 1) : 0.6f + 0.36f * (wave - 1) + 0.1f * (stage - 1);
+    public static float Power(int wave, int stage) => wave == 1 ? 0.6f + 0.08f * (stage - 1) : 0.6f + 0.36f * (wave - 1) + 0.1f * (stage - 1);
 
     // 끝없는 모드는 쉬지 않고 계속 세진다
     public static float EndlessPower(int stage) => 0.6f + 0.1f * (stage - 1);
