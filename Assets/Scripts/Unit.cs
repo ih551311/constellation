@@ -26,6 +26,7 @@ public partial class Unit : MonoBehaviour
     const float HitTilt = 14f, HeavyTilt = 28f; // 뒤로 젖혀지는 각도
     const float HitFling = 1.4f, HeavyFling = 2.6f; // 마지막 한 대를 맞은 적이 날아가는 거리
     const float FlashSeconds = 0.08f, FlashEvery = 0.4f; // 여럿이 때려도 계속 깜빡이지 않게 사이를 둔다
+    const float HitBurstEvery = 0.15f;
     const float HitFlash = 0.55f, HeavyFlash = 0.85f; // 하얘지는 정도
     const float FallShake = 0.07f, HeavyShake = 0.2f, SlamShake = 0.42f;
 
@@ -73,7 +74,7 @@ public partial class Unit : MonoBehaviour
     int coins; // 쓰러뜨리면 주는 코인
     NavMeshAgent agent;
     float nextAttack;
-    float nextFlash;
+    float nextFlash, nextHitBurst;
     Color bodyColor;
     Coroutine flinch;
 
@@ -278,7 +279,11 @@ public partial class Unit : MonoBehaviour
         SetHealth(Health - damage);
         if (heavy) CameraFollow.Shake(HeavyShake);
         bool byArrow = from == null || from.isFairy && from.shoots;
-        Burst(heavy ? heavyHit : byArrow ? arrowHit : meleeHit, InFront);
+        if (Time.time >= nextHitBurst) // 연달아 맞아도 이펙트가 몸을 가리지 않게
+        {
+            nextHitBurst = Time.time + HitBurstEvery;
+            Burst(heavy ? heavyHit : byArrow ? arrowHit : meleeHit, InFront);
+        }
         if (!isFairy) Instantiate(damageNumber).Show(InFront, damage, heavy);
         if (Health <= 0)
         {

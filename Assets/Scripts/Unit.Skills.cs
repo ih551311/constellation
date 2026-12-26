@@ -80,7 +80,7 @@ public partial class Unit
                 foreach (var ally in Alive(true))
                 {
                     ally.shieldUntil = Time.time + ShieldSeconds;
-                    ally.Stars(6, 0.2f, StarFigure.Line.Closed, ShieldSeconds, (i, t) => ally.Around(0.75f, 60f * i + 40f * t, 0.45f));
+                    ally.Stars("StarShield", 6, 0.2f, StarFigure.Line.Closed, ShieldSeconds, (i, t) => ally.Around(0.75f, 60f * i + 40f * t, 0.45f));
                 }
                 break;
             case "Taunt":
@@ -108,7 +108,7 @@ public partial class Unit
                 foreach (var ally in Alive(true).ToList())
                 {
                     ally.Heal(Mathf.RoundToInt(Power * BigHealPower));
-                    ally.Stars(5, 0.2f, StarFigure.Line.None, 0.9f, (i, t) => ally.Around(0.45f, 144f * i, 1.7f - 1.7f * Mathf.Clamp01((t - 0.06f * i) / 0.7f))); // 별가루가 내려앉는다
+                    ally.Stars("StardustHeal", 5, 0.2f, StarFigure.Line.None, 0.9f, (i, t) => ally.Around(0.45f, 144f * i, 1.7f - 1.7f * Mathf.Clamp01((t - 0.06f * i) / 0.7f))); // 별가루가 내려앉는다
                     Mark(ally, 0.75f, color, 1.2f);
                 }
                 break;
@@ -116,7 +116,7 @@ public partial class Unit
                 foreach (var ally in Alive(true))
                 {
                     ally.cheerUntil = Time.time + CheerSeconds;
-                    ally.Stars(3, 0.28f, StarFigure.Line.None, 0.8f, (i, t) => ally.OnScreen((i - 1) * (0.25f + 0.5f * t), 0.5f + 1.6f * t - 1.1f * t * t - (i == 1 ? 0f : 0.15f))); // 머리 위로 별이 솟는다
+                    ally.Stars("TwinkleCheer", 3, 0.28f, StarFigure.Line.None, 0.8f, (i, t) => ally.OnScreen((i - 1) * (0.25f + 0.5f * t), 0.5f + 1.6f * t - 1.1f * t * t - (i == 1 ? 0f : 0.15f))); // 머리 위로 별이 솟는다
                     Mark(ally, 0.75f, InkOf(Role.Ranged), CheerSeconds);
                 }
                 break;
@@ -125,7 +125,7 @@ public partial class Unit
                 break;
             case "SturdyStar":
                 sturdyUntil = Time.time + SturdySeconds;
-                Stars(ShieldShape.Length, 0.2f, StarFigure.Line.Closed, SturdySeconds, (i, t) => OnScreen(ShieldShape[i].x, ShieldShape[i].y));
+                Stars("SturdyStar", ShieldShape.Length, 0.2f, StarFigure.Line.Closed, SturdySeconds, (i, t) => OnScreen(ShieldShape[i].x, ShieldShape[i].y));
                 break;
             case "Embrace":
                 var hurt = Alive(true).Where(u => u != this).OrderBy(u => (float)u.Health / u.maxHealth).First();
@@ -168,14 +168,14 @@ public partial class Unit
                 foreach (var enemy in Alive(false))
                 {
                     enemy.stunnedUntil = Time.time + StunSeconds;
-                    enemy.Stars(3, 0.24f, StarFigure.Line.None, StunSeconds, (i, t) => enemy.Around(0.45f, 120f * i + 260f * t, 1.05f)); // 머리 위로 별이 핑핑 돈다
+                    enemy.Stars("DazzlingLight", 3, 0.24f, StarFigure.Line.None, StunSeconds, (i, t) => enemy.Around(0.45f, 120f * i + 260f * t, 1.05f)); // 머리 위로 별이 핑핑 돈다
                 }
                 break;
             case "StarWind":
                 foreach (var ally in Alive(true))
                 {
                     ally.windUntil = Time.time + WindSeconds;
-                    ally.Stars(5, 0.2f, StarFigure.Line.Open, 1f, (i, t) => ally.Around(0.7f, 500f * t - 38f * i, 0.1f + 0.9f * t - 0.06f * i)); // 바람이 몸을 휘감아 오른다
+                    ally.Stars("StarWind", 5, 0.2f, StarFigure.Line.Open, 1f, (i, t) => ally.Around(0.7f, 500f * t - 38f * i, 0.1f + 0.9f * t - 0.06f * i)); // 바람이 몸을 휘감아 오른다
                     Mark(ally, 0.75f, color, WindSeconds);
                 }
                 break;
@@ -194,12 +194,18 @@ public partial class Unit
 
     static readonly Vector2[] ShieldShape = { new(0f, 0.45f), new(0.62f, 0.38f), new(0.55f, -0.3f), new(0f, -0.8f), new(-0.55f, -0.3f), new(-0.62f, 0.38f) };
 
-    // 이 유닛을 따라다니고, 쓰러지면 사라진다. 적에게는 별 그림이 없어서 쓴 요정의 것을 빌린다
-    void Stars(int count, float size, StarFigure.Line link, float seconds, System.Func<int, float, Vector3> place) =>
-        Instantiate(Alive(true).First().figure).Show(count, size, link, seconds, place, () => enabled);
+    readonly Dictionary<string, StarFigure> figures = new Dictionary<string, StarFigure>();
+
+    // 이 유닛을 따라다니고, 쓰러지면 사라진다. 같은 것이 다시 걸리면 겹치지 않게 새로 그린다. 적에게는 별 그림이 없어서 쓴 요정의 것을 빌린다
+    void Stars(string what, int count, float size, StarFigure.Line link, float seconds, System.Func<int, float, Vector3> place)
+    {
+        if (figures.TryGetValue(what, out var old) && old != null) Destroy(old.gameObject);
+        figures[what] = Instantiate(Alive(true).First().figure);
+        figures[what].Show(count, size, link, seconds, place, () => enabled);
+    }
 
     void RisingStars(int count) =>
-        Stars(count, 0.18f, StarFigure.Line.None, 0.7f, (i, t) => Around(0.5f, 360f / count * i + 90f * t, 0.1f + 1.1f * t));
+        Stars("Rising", count, 0.18f, StarFigure.Line.None, 0.7f, (i, t) => Around(0.5f, 360f / count * i + 90f * t, 0.1f + 1.1f * t));
 
     // 몸 둘레의 자리와, 화면에서 보이는 몸 위의 자리. 몸이 크면 같이 커진다
     Vector3 Around(float radius, float angle, float height) =>
@@ -256,7 +262,7 @@ public partial class Unit
         prey.marker = this;
         prey.markedUntil = Time.time + seconds;
         Mark(prey, 0.8f * prey.transform.localScale.x, MeteorInk, seconds);
-        prey.Stars(4, 0.2f, StarFigure.Line.None, seconds, (i, t) => // 과녁처럼 네 별이 조여든다
+        prey.Stars("StarMark", 4, 0.2f, StarFigure.Line.None, seconds, (i, t) => // 과녁처럼 네 별이 조여든다
         {
             float angle = (90f * i + 30f * t) * Mathf.Deg2Rad, far = Mathf.Lerp(1.2f, 0.7f, t / 0.25f);
             return prey.OnScreen(far * Mathf.Cos(angle), far * Mathf.Sin(angle));
