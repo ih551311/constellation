@@ -3,11 +3,11 @@ using UnityEngine;
 // 코인으로 얻고 쓰는 것의 값. 모두 임시 값이고 21번에서 맞춘다.
 public static class Economy
 {
-    public const int FilmPrice = 150;
+    public const int FilmPrice = 100;
     public const int MaxSquad = 8;
     public const int StorageStep = 2;
     public const int MaxStorage = 30;
-    public const int MaxLevel = 10;
+    public const int MaxLevel = 20;
     public const float LevelBonus = 0.1f; // 강화 한 단계마다 태어날 때 수치의 10%
 
     // 보석으로 사는 것
@@ -22,7 +22,7 @@ public static class Economy
 
     public static int StoragePrice(SaveData save) => 200 + 100 * ((save.storage - SaveData.FirstStorage) / StorageStep);
 
-    public static int UpgradePrice(int level) => 60 * (level + 1);
+    public static int UpgradePrice(int level) => 45 * (level + 1);
 
     public static int Kill(EnemyKind kind, float power) => Mathf.RoundToInt(KillCoins[(int)kind] * power);
 
