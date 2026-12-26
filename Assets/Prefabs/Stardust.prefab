@@ -323,6 +323,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Projectile
   speed: 11
   spins: 1
+  puff: {fileID: 0}
 --- !u!1 &8167198065152671166
 GameObject:
   m_ObjectHideFlags: 0

@@ -140,6 +140,7 @@ public partial class Unit
             case "PiercingLight":
                 var light = Instantiate(arrow, Center, transform.rotation);
                 light.transform.localScale = Vector3.one * 2f;
+                light.Puff();
                 light.StartCoroutine(Fly(light, Nearest().transform.position - transform.position, PierceLength, PierceHalfWidth, Alive(false).ToList(), Mathf.RoundToInt(Power * PiercePower), true));
                 break;
             case "RapidStars":
@@ -379,6 +380,7 @@ public partial class Unit
                 var way = Quaternion.Euler(0f, (k - (RapidArrows - 1) / 2f) * RapidAngle, 0f) * (enemy.transform.position - transform.position);
                 var shot = Instantiate(arrow, Center + transform.forward * 0.3f, transform.rotation);
                 shot.transform.localScale *= 1.4f;
+                if (k == 0) shot.Puff(); // 세 발이 구름 하나를 같이 쓴다
                 shot.StartCoroutine(Fly(shot, way, RapidLength, 0.6f, Alive(false).ToList(), damage, false));
             }
             yield return new WaitForSeconds(0.3f);
