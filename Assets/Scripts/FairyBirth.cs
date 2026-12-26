@@ -24,6 +24,9 @@ public class FairyBirth : MonoBehaviour
     SaveData save;
     FairyData fairy;
     Transform fairyBody;
+    Vector3 fullBody;
+    Color bodyColor = new Color(1f, 0.93f, 0.85f); // 역할을 고르기 전의 몸 색
+    Coroutine dyeing;
 
     public void Open(StarPhoto source, GameObject body)
     {
@@ -49,6 +52,7 @@ public class FairyBirth : MonoBehaviour
         confirm.onClick.AddListener(Confirm);
         farewell.Connect(save, Confirm);
         fairyBody = body.transform.Find("Body");
+        fullBody = fairyBody.localScale;
         StartCoroutine(BeBorn(body.GetComponentInChildren<ConstellationView>(), fairyBody));
     }
 
@@ -89,7 +93,7 @@ public class FairyBirth : MonoBehaviour
         {
             yield return new WaitForSeconds(wait);
             var star = Instantiate(view.starPrefab, from, view.transform.rotation).transform;
-            star.localScale *= 0.8f;
+            star.localScale *= 1.5f;
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.5f)
             {
                 Vector3 place = Vector3.Lerp(from, body.position, t);
@@ -134,7 +138,8 @@ public class FairyBirth : MonoBehaviour
         fairy = FairyData.Roll(photo, role);
 
         prompt.SetActive(false);
-        Skills.PaintBody(fairyBody, Skills.RoleColors[(int)role]);
+        if (dyeing != null) StopCoroutine(dyeing);
+        dyeing = StartCoroutine(Dye(Skills.RoleColors[(int)role]));
         ring.gameObject.SetActive(true);
         ring.position = roles[(int)role].transform.position;
         var skill = Skills.Find(fairy.skill);
@@ -143,6 +148,19 @@ public class FairyBirth : MonoBehaviour
         skillDescription.text = skill.description;
 
         if (first) StartCoroutine(StampGrade()); // 등급은 역할을 바꿔도 그대로라서 한 번만 찍는다
+    }
+
+    // 몸을 한 번 움츠렸다 펴며 역할의 색으로 물든다
+    IEnumerator Dye(Color color)
+    {
+        var from = bodyColor;
+        yield return Ease(0.35f, t =>
+        {
+            bodyColor = Color.Lerp(from, color, t);
+            Skills.PaintBody(fairyBody, bodyColor);
+            float squash = 0.18f * Mathf.Sin(t * Mathf.PI);
+            fairyBody.localScale = Vector3.Scale(fullBody, new Vector3(1f + squash * 0.6f, 1f - squash, 1f + squash * 0.6f));
+        });
     }
 
     // 등급만큼 별 도장을 찍는다. 뒤로 갈수록 뜸을 들인다

@@ -228,7 +228,11 @@ public partial class Unit : MonoBehaviour
     {
         yield return Slide(0f, -0.2f, 0.18f);
         var shot = Instantiate(IsHealer ? stardust : arrow, Center + transform.forward * 0.3f, transform.rotation);
-        if (target.isFairy == isFairy) shot.Launch(target, u => u.Heal(Mathf.RoundToInt(Power * HealPower)));
+        if (target.isFairy == isFairy) shot.Launch(target, u =>
+        {
+            u.Heal(Mathf.RoundToInt(Power * HealPower));
+            u.RisingStars(3);
+        });
         else shot.Launch(target, u => u.TakeDamage(Power, this));
         yield return Slide(-0.2f, 0f, 0.15f);
     }
@@ -304,6 +308,7 @@ public partial class Unit : MonoBehaviour
         HealRatio(ratio);
         enabled = true;
         StartCoroutine(Rise());
+        RisingStars(5);
     }
 
     IEnumerator Rise()
@@ -397,6 +402,7 @@ public partial class Unit : MonoBehaviour
             yield return null;
         }
         body.localRotation = Quaternion.Euler(-88f, 0f, 0f);
+        Burst(slamDust, transform.position + Vector3.up * 0.1f, 0.35f); // 바닥에 닿는 먼지
         if (isFairy) yield break;
 
         // 쓰러진 적은 바닥으로 스며들어 사라진다

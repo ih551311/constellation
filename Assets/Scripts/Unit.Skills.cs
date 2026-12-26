@@ -198,6 +198,9 @@ public partial class Unit
     void Stars(int count, float size, StarFigure.Line link, float seconds, System.Func<int, float, Vector3> place) =>
         Instantiate(Alive(true).First().figure).Show(count, size, link, seconds, place, () => enabled);
 
+    void RisingStars(int count) =>
+        Stars(count, 0.18f, StarFigure.Line.None, 0.7f, (i, t) => Around(0.5f, 360f / count * i + 90f * t, 0.1f + 1.1f * t));
+
     // 몸 둘레의 자리와, 화면에서 보이는 몸 위의 자리. 몸이 크면 같이 커진다
     Vector3 Around(float radius, float angle, float height) =>
         transform.position + (Quaternion.Euler(0f, angle, 0f) * Vector3.forward * radius + Vector3.up * height) * transform.localScale.x;
