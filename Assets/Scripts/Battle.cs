@@ -55,6 +55,7 @@ public class Battle : MonoBehaviour
     public GameObject pausePanel;
     public Button resume;
     public SkillDeck deck;
+    public BossBar[] bossBars; // 20-10에는 보스가 둘이다
     public GameObject result;
     public Text resultTitle;
     public Text resultReached;
@@ -83,6 +84,7 @@ public class Battle : MonoBehaviour
         earned = 0;
         bossFell = false;
         result.SetActive(false); // 에디터에서 켜 둔 채 저장했어도
+        HideBossBars();
         Pause(false);
         dark.canvasRenderer.SetAlpha(0f);
         best = save.bestStage;
@@ -162,7 +164,7 @@ public class Battle : MonoBehaviour
                 progress.text = (endless ? $"끝없는 모드 {stage}" : $"스테이지 {Stages.Label(wave, stage)}") + (Stages.HasBoss(now, part, group) ? "   보스" : "");
                 front += GroupGap;
                 SpreadOut(front);
-                Spawn(Stages.Enemies(now, part, group), endless ? Stages.EndlessPower(stage) : Stages.Power(wave, stage), front + EnemyDistance); // 걸어가는 동안 적도 다가온다
+                Spawn(Stages.Enemies(now, part, group), endless ? Stages.EndlessPower(stage) : Stages.Power(wave, stage), front + EnemyDistance, Stages.Map(now)); // 걸어가는 동안 적도 다가온다
                 yield return null; // 적이 목록에 들어갈 때까지
                 while (Unit.Alive(false).Any() && Unit.Alive(true).Any()) yield return null;
 
@@ -275,11 +277,17 @@ public class Battle : MonoBehaviour
         pause.gameObject.SetActive(false);
         pausePanel.SetActive(false); // 끝나는 순간에 멈췄더라도
         deck.gameObject.SetActive(false);
+        HideBossBars();
         resultTitle.text = title;
         resultReached.text = note;
         resultKept.text = Names(kept);
         resultLost.text = Names(lost);
         result.SetActive(true);
+    }
+
+    void HideBossBars()
+    {
+        foreach (var bar in bossBars) bar.gameObject.SetActive(false);
     }
 
     public static void Earn(int coins) => earned += coins;
@@ -306,15 +314,19 @@ public class Battle : MonoBehaviour
         }
     }
 
-    void Spawn(EnemyKind[] kinds, float power, float x)
+    void Spawn(EnemyKind[] kinds, float power, float x, int map)
     {
+        int bosses = 0;
         // 단단한 적과 근접형이 앞, 원거리형이 뒤에 오도록 세운다
         var order = kinds.OrderBy(k => k == EnemyKind.Ranged).ToArray();
         for (int i = 0; i < order.Length; i++)
         {
             int row = i / 3, inRow = Mathf.Min(3, order.Length - row * 3);
             var place = new Vector3(x + row * 1.8f + Unit.Speed(order[i]) * MarchSeconds, 0f, (i % 3 - (inRow - 1) / 2f) * 1.9f);
-            Instantiate(order[i] == EnemyKind.Boss ? bossPrefab : enemyPrefab, place, Quaternion.Euler(0f, -90f, 0f)).Setup(order[i], power);
+            bool boss = order[i] == EnemyKind.Boss;
+            var enemy = Instantiate(boss ? bossPrefab : enemyPrefab, place, Quaternion.Euler(0f, -90f, 0f));
+            enemy.Setup(order[i], power);
+            if (boss) bossBars[bosses++].Show(enemy, Stages.MapNames[map] + " 보스");
         }
     }
 

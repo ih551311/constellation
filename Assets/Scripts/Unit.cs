@@ -58,6 +58,7 @@ public partial class Unit : MonoBehaviour
 
     public Role Role { get; private set; }
     public int Health { get; private set; }
+    public float HealthRatio => (float)Health / maxHealth;
     public Vector3 Rally { get; private set; } // 싸울 상대가 없을 때 가서 서는 자리
     public ConstellationView Constellation { get; private set; }
     public Vector3 Center => transform.position + Vector3.up * (0.5f * transform.localScale.y);
@@ -317,7 +318,7 @@ public partial class Unit : MonoBehaviour
     void SetHealth(int value)
     {
         Health = Mathf.Clamp(value, 0, maxHealth);
-        healthFill.localScale = new Vector3((float)Health / maxHealth, 1f, 1f);
+        healthFill.localScale = new Vector3(HealthRatio, 1f, 1f);
     }
 
     // 큰 몸에는 크게 터지되, 보스만큼 커지면 화면을 가리므로 끝을 둔다. 에셋 스토어의 이펙트는 깃허브에 없어서, 다른 컴퓨터에서는 비어 있을 수 있다
