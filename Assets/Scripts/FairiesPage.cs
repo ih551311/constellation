@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,6 +12,7 @@ public class FairiesPage : MenuPage
     [Header("왼쪽 목록")]
     public FairyRow[] rows;
     public Pager pager;
+    public SortButton sort;
 
     [Header("오른쪽 자세히")]
     public Image blot;
@@ -29,6 +31,7 @@ public class FairiesPage : MenuPage
     public PriceButton reroll;
     public LineColorDot[] lineColors;
 
+    List<FairyData> shown; // 강화하는 동안 줄이 움직이지 않게, 화면을 열거나 정렬을 누를 때만 다시 늘어놓는다
     FairyData chosen;
     float releaseUntil; // 이때까지 한 번 더 누르면 떠나보낸다
 
@@ -39,12 +42,22 @@ public class FairiesPage : MenuPage
         releaseSureLabel.SetActive(sure);
     }
 
-    void OnDisable() => releaseUntil = 0f;
+    void OnDisable()
+    {
+        releaseUntil = 0f;
+        shown = null;
+    }
 
     protected override void Connect()
     {
         back.onClick.AddListener(() => menu.Show(MainMenu.Page.Lobby));
         pager.Connect(rows.Length, menu.Refresh);
+        sort.Connect(() =>
+        {
+            shown = null;
+            pager.ToFirst();
+            menu.Refresh();
+        });
         foreach (var row in rows)
             row.button.onClick.AddListener(() =>
             {
@@ -82,17 +95,20 @@ public class FairiesPage : MenuPage
     {
         count.text = $"{Data.fairies.Count} / {Data.storage}";
         bool any = Data.fairies.Count > 0;
+        sort.gameObject.SetActive(any);
         noFairies.SetActive(!any);
         content.SetActive(any);
         if (!any) return;
 
-        if (!Data.fairies.Contains(chosen)) chosen = Data.fairies[0];
-        int first = pager.Show(Data.fairies.Count);
+        if (shown == null) shown = sort.Sorted(Data.fairies);
+        shown.RemoveAll(f => !Data.fairies.Contains(f)); // 떠나보낸 요정
+        if (!shown.Contains(chosen)) chosen = shown[0];
+        int first = pager.Show(shown.Count);
         for (int i = 0; i < rows.Length; i++)
         {
-            bool used = first + i < Data.fairies.Count;
+            bool used = first + i < shown.Count;
             rows[i].gameObject.SetActive(used);
-            if (used) rows[i].Show(Data.fairies[first + i], Data.fairies[first + i] == chosen);
+            if (used) rows[i].Show(shown[first + i], shown[first + i] == chosen);
         }
 
         var skill = Skills.Find(chosen.skill);

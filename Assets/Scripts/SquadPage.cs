@@ -11,6 +11,7 @@ public class SquadPage : MenuPage
     public Button takePhoto;
     public GameObject content;   // 요정이 있을 때 보이는 것
     public CardRow cards;
+    public SortButton sort;
     public Text gems;
     public Text count;
     public Text heading;
@@ -36,6 +37,11 @@ public class SquadPage : MenuPage
         takePhoto.onClick.AddListener(menu.TakePhoto);
         deploy.onClick.AddListener(Deploy);
         cards.Connect(Pick, menu.Refresh);
+        sort.Connect(() =>
+        {
+            cards.pager.ToFirst();
+            menu.Refresh();
+        });
         foreach (var card in cards.cards) card.guard.onClick.AddListener(() => Guard(card.Fairy));
     }
 
@@ -52,7 +58,7 @@ public class SquadPage : MenuPage
         content.SetActive(any);
         if (!any) return;
 
-        cards.Show(Data.fairies, squad.Contains);
+        cards.Show(sort.Sorted(Data.fairies), squad.Contains);
         foreach (var card in cards.cards)
         {
             bool on = guarded.Contains(card.Fairy);
