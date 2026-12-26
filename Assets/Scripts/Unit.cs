@@ -217,6 +217,7 @@ public partial class Unit : MonoBehaviour
         {
             target.Push((target.transform.position - transform.position).normalized * (IsTank ? TankPush : MeleePush));
             target.TakeDamage(Power, this);
+            if (Time.time < flurryUntil) Sweep(target);
             yield return new WaitForSeconds(HitStop);
         }
         yield return Slide(0.65f, 0f, 0.2f);
@@ -360,6 +361,7 @@ public partial class Unit : MonoBehaviour
             CameraFollow.Shake(FallShake);
         }
         if (isBoss) Battle.bossFell = true;
+        if (!isFairy) PassMark();
         body.localPosition = Vector3.zero;
         StopAllCoroutines();
         ClearMarks();
