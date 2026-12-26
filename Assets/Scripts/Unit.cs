@@ -323,10 +323,10 @@ public partial class Unit : MonoBehaviour
     }
 
     // 큰 몸에는 크게 터지되, 보스만큼 커지면 화면을 가리므로 끝을 둔다. 에셋 스토어의 이펙트는 깃허브에 없어서, 다른 컴퓨터에서는 비어 있을 수 있다
-    void Burst(GameObject effect, Vector3 place)
+    void Burst(GameObject effect, Vector3 place, float size = 1f)
     {
         if (effect == null) return;
-        Instantiate(effect, place, effect.transform.rotation).transform.localScale *= Mathf.Min(1.5f, transform.localScale.y);
+        Instantiate(effect, place, effect.transform.rotation).transform.localScale *= size * Mathf.Min(1.5f, transform.localScale.y);
     }
 
     IEnumerator Flash(bool heavy)

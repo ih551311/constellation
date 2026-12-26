@@ -285,6 +285,7 @@ MonoBehaviour:
   ink: {fileID: 4042377670694079610, guid: 708224601dfe43a4d8c22a24ef3de11d, type: 3}
   fallingStar: {fileID: 1735778762222415926, guid: d8227db0755813947bbf0a697fd8d881, type: 3}
   starShot: {fileID: 8964572705415607468, guid: 5a206fa7a12c99b4d9095d16efdb2e43, type: 3}
+  figure: {fileID: 8636492673077202039, guid: 2013a65a220657f4b9449041a14d5cfe, type: 3}
   isFairy: 1
   body: {fileID: 5629180744726163300}
   healthBar: {fileID: 8283142719806406632}

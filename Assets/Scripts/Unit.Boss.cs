@@ -163,7 +163,7 @@ public partial class Unit
         small.coins = 0; // 일부러 오래 끌며 코인을 벌지 못하게
         small.StartCoroutine(small.Rise());
         minions.Add(small);
-        Burst(fallPoof, small.Center);
+        Burst(slamDust, small.transform.position + Vector3.up * 0.2f, 0.4f);
     }
 
     // 요정들에게서 별가루가 빠져나와 보스에게 날아간다
