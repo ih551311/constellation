@@ -26,6 +26,9 @@ public class SkillDeck : MonoBehaviour
     const float MaxCost = 10f;
     const float SecondsPerCost = 1.8f;
     const float StartCost = 3f;
+    static readonly Key[] Keys = { Key.Digit1, Key.Digit2, Key.Digit3 };
+    static readonly Key[] PadKeys = { Key.Numpad1, Key.Numpad2, Key.Numpad3 };
+
     const float DealSeconds = 0.3f; // 두 번 눌러 새로 온 카드까지 쓰지 않게 잠깐 막는다
 
     public Card[] cards;
@@ -55,6 +58,10 @@ public class SkillDeck : MonoBehaviour
             if (card.skill == null) Deal(card);
             Refresh(card);
         }
+
+        var keyboard = Keyboard.current;
+        for (int i = 0; i < cards.Length && keyboard != null && Time.timeScale > 0f; i++)
+            if (keyboard[Keys[i]].wasPressedThisFrame || keyboard[PadKeys[i]].wasPressedThisFrame) Use(cards[i]);
 
         var pointed = Time.timeScale == 0f || Mouse.current == null ? null : cards.FirstOrDefault(c => c.skill != null
             && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)c.button.transform, Mouse.current.position.ReadValue()));
