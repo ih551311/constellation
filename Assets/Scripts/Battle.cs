@@ -24,12 +24,14 @@ public class Battle : MonoBehaviour
     const float RetreatSeconds = 3f; // 쓰러진 요정이 있으면 이 안에 한 번 더 눌러야 돌아간다
 
     const float DarkSeconds = 0.4f;
+    const float FastSpeed = 2f;
 
     public static int wave = 1; // 웨이브 고르기에서 고른 웨이브
     public static bool endless;
     public static int[] squad; // 출전 편성에서 고른 요정의 번호
     public static int[] guarded = new int[0]; // 보석으로 지키기로 한 요정의 번호
     public static bool bossFell;
+    static bool fast; // 2배속. 게임을 끄기 전까지는 다음 출전에도 이어진다
 
     public Unit fairyPrefab;
     public Unit enemyPrefab;
@@ -47,6 +49,8 @@ public class Battle : MonoBehaviour
     public Button retreat;
     public GameObject retreatLabel;
     public Text retreatSureLabel;
+    public Button speed;
+    public Text speedLabel;
     public Button pause;
     public GameObject pausePanel;
     public Button resume;
@@ -104,6 +108,7 @@ public class Battle : MonoBehaviour
             }
         }
         retreat.onClick.AddListener(Retreat);
+        speed.onClick.AddListener(() => { fast = !fast; Pause(false); });
         pause.onClick.AddListener(() => Pause(true));
         resume.onClick.AddListener(() => Pause(false));
         again.onClick.AddListener(() => MainMenu.Open(MainMenu.Page.Waves));
@@ -226,9 +231,9 @@ public class Battle : MonoBehaviour
     // 살아 있는 요정은 지키고, 그때 쓰러져 있던 요정은 사라진다. 끝없는 모드에서는 모두 돌아온다
     void Retreat()
     {
-        if (Time.time >= retreatUntil && Left().Any())
+        if (Time.unscaledTime >= retreatUntil && Left().Any())
         {
-            retreatUntil = Time.time + RetreatSeconds;
+            retreatUntil = Time.unscaledTime + RetreatSeconds;
             return;
         }
         StopAllCoroutines();
@@ -244,7 +249,8 @@ public class Battle : MonoBehaviour
     void Pause(bool on)
     {
         pausePanel.SetActive(on);
-        Time.timeScale = on ? 0f : 1f;
+        Time.timeScale = on ? 0f : fast ? FastSpeed : 1f;
+        speedLabel.text = fast ? "2배" : "1배";
     }
 
     void Finish(string title, IEnumerable<Unit> lostUnits, string note = "")
@@ -265,6 +271,7 @@ public class Battle : MonoBehaviour
         coinPanel.SetActive(false);
         resultCoins.text = earned.ToString("N0");
         retreat.gameObject.SetActive(false);
+        speed.gameObject.SetActive(false);
         pause.gameObject.SetActive(false);
         pausePanel.SetActive(false); // 끝나는 순간에 멈췄더라도
         deck.gameObject.SetActive(false);
@@ -317,7 +324,7 @@ public class Battle : MonoBehaviour
         if (result.activeSelf) return;
         journey.value = Mathf.MoveTowards(journey.value, Progress, Time.deltaTime * 0.05f);
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Pause(!pausePanel.activeSelf);
-        bool sure = Time.time < retreatUntil && Left().Any();
+        bool sure = Time.unscaledTime < retreatUntil && Left().Any();
         retreatLabel.SetActive(!sure);
         retreatSureLabel.gameObject.SetActive(sure);
         if (sure) retreatSureLabel.text = $"{Left().Count()}명 두고 돌아가기";

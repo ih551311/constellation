@@ -70,7 +70,7 @@ public class SkillDeck : MonoBehaviour
         if (waiting.Count > 1) waiting.Remove(lastUsed); // 방금 쓴 카드가 곧바로 돌아오지 않게
         if (waiting.Count == 0) return;
         card.skill = waiting[Random.Range(0, waiting.Count)];
-        card.dealt = Time.time;
+        card.dealt = Time.unscaledTime;
     }
 
     // 같은 스킬을 가진 요정이 여럿이면 공격력이 높은 요정이 쓴다
@@ -92,7 +92,7 @@ public class SkillDeck : MonoBehaviour
 
     void Use(Card card)
     {
-        if (card.skill == null || Time.time < card.dealt + DealSeconds) return;
+        if (card.skill == null || Time.unscaledTime < card.dealt + DealSeconds) return;
         var owner = Owner(card.skill);
         if (owner == null || cost < card.skill.cost || !owner.CanCast()) return;
         cost -= card.skill.cost;
