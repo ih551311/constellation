@@ -29,6 +29,7 @@ public class SkillDeck : MonoBehaviour
     static readonly Key[] Keys = { Key.Digit1, Key.Digit2, Key.Digit3 };
     static readonly Key[] PadKeys = { Key.Numpad1, Key.Numpad2, Key.Numpad3 };
 
+    const float StolenSeconds = 0.6f; // 보스가 코스트를 빼앗으면 숫자가 잠깐 커진다
     const float DealSeconds = 0.3f; // 두 번 눌러 새로 온 카드까지 쓰지 않게 잠깐 막는다
 
     public Card[] cards;
@@ -39,6 +40,7 @@ public class SkillDeck : MonoBehaviour
     public Sprite[] drawings; // 그림 이름이 스킬 id와 같다
 
     float cost = StartCost;
+    float stolenUntil;
     Skill lastUsed;
 
     void Start()
@@ -50,6 +52,7 @@ public class SkillDeck : MonoBehaviour
     {
         cost = Mathf.Min(MaxCost, cost + Time.deltaTime / SecondsPerCost);
         costNumber.text = Mathf.FloorToInt(cost).ToString();
+        costNumber.transform.localScale = Vector3.one * (1f + 0.8f * Mathf.Clamp01((stolenUntil - Time.time) / StolenSeconds));
         for (int i = 0; i < costStars.Length; i++) costStars[i].fillAmount = cost - i;
 
         foreach (var card in cards)
@@ -67,6 +70,12 @@ public class SkillDeck : MonoBehaviour
             && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)c.button.transform, Mouse.current.position.ReadValue()));
         hint.SetActive(pointed != null);
         if (pointed != null) hintText.text = pointed.skill.description;
+    }
+
+    public void Steal(float amount)
+    {
+        cost = Mathf.Max(0f, cost - amount);
+        stolenUntil = Time.time + StolenSeconds;
     }
 
     // 살아 있는 요정의 스킬 중, 손에 없는 것을 하나 뽑는다. 같은 스킬은 한 장으로 합쳐진다

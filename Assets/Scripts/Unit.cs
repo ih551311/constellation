@@ -38,7 +38,7 @@ public partial class Unit : MonoBehaviour
     static readonly float[] EnemySize = { 1f, 0.85f, 0.65f, 1.5f, 2.3f };
     static readonly Color[] EnemyColor =
     {
-        new Color(0.13f, 0.11f, 0.2f), new Color(0.12f, 0.2f, 0.3f), new Color(0.3f, 0.12f, 0.2f), new Color(0.1f, 0.1f, 0.11f), new Color(0.17f, 0.1f, 0.24f),
+        new Color(0.13f, 0.11f, 0.2f), new Color(0.12f, 0.2f, 0.3f), new Color(0.3f, 0.12f, 0.2f), new Color(0.1f, 0.1f, 0.11f), Color.black, // 보스는 맵마다 다르다
     };
 
     public bool isFairy;
@@ -128,7 +128,7 @@ public partial class Unit : MonoBehaviour
         Constellation.gameObject.SetActive(false);
     }
 
-    public void Setup(EnemyKind kind, float power)
+    public void Setup(EnemyKind kind, float power, int map = 0)
     {
         int i = (int)kind;
         Health = maxHealth = Mathf.RoundToInt(EnemyHealth[i] * power);
@@ -140,7 +140,7 @@ public partial class Unit : MonoBehaviour
         agent.speed = EnemySpeed[i];
         transform.localScale = Vector3.one * EnemySize[i];
         Paint(EnemyColor[i]);
-        if (kind == EnemyKind.Boss) StartBoss();
+        if (kind == EnemyKind.Boss) StartBoss(map, power);
     }
 
     void Paint(Color color)
@@ -340,7 +340,7 @@ public partial class Unit : MonoBehaviour
     IEnumerator Flinch(bool heavy)
     {
         float hold = heavy ? HeavyStop : HitStop;
-        for (float t = -hold / 0.15f; t < 1f && !slamming; t += Time.deltaTime / 0.15f) // 내리찍는 몸짓은 건드리지 않는다
+        for (float t = -hold / 0.15f; t < 1f && !casting; t += Time.deltaTime / 0.15f) // 특기를 쓰는 몸짓은 건드리지 않는다
         {
             float squash = (heavy ? HeavySquash : HitSquash) * (1f - Mathf.Clamp01(t));
             body.localScale = new Vector3(1f + squash, 1f - squash, 1f + squash);
@@ -348,7 +348,7 @@ public partial class Unit : MonoBehaviour
             yield return null;
         }
         body.localRotation = Quaternion.identity;
-        if (!slamming) body.localScale = Vector3.one;
+        if (!casting) body.localScale = Vector3.one;
     }
 
     void Fall(Unit from, bool heavy)
@@ -362,6 +362,7 @@ public partial class Unit : MonoBehaviour
         if (isBoss) Battle.bossFell = true;
         body.localPosition = Vector3.zero;
         StopAllCoroutines();
+        ClearMarks();
         enabled = false; // 살아 있는 목록에서 빠져서 더는 표적이 되지 않는다
         agent.enabled = false;
         healthBar.gameObject.SetActive(false);

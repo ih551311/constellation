@@ -494,6 +494,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7cffa3909f3ae464f840301f11cb1971, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unit
+  minion: {fileID: 3688802051970950698, guid: 9cea00ef42097024db34ef2df213e43c, type: 3}
   ink: {fileID: 4042377670694079610, guid: 708224601dfe43a4d8c22a24ef3de11d, type: 3}
   fallingStar: {fileID: 0}
   isFairy: 0

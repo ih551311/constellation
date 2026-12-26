@@ -325,7 +325,7 @@ public class Battle : MonoBehaviour
             var place = new Vector3(x + row * 1.8f + Unit.Speed(order[i]) * MarchSeconds, 0f, (i % 3 - (inRow - 1) / 2f) * 1.9f);
             bool boss = order[i] == EnemyKind.Boss;
             var enemy = Instantiate(boss ? bossPrefab : enemyPrefab, place, Quaternion.Euler(0f, -90f, 0f));
-            enemy.Setup(order[i], power);
+            enemy.Setup(order[i], power, map);
             if (boss) bossBars[bosses++].Show(enemy, Stages.MapNames[map] + " 보스");
         }
     }
